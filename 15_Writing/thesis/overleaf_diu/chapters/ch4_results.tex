@@ -1,0 +1,598 @@
+﻿% ==============================================================================
+% Chapter 4: Implementation and Results
+% ==============================================================================
+\chapter{Implementation and Results}
+
+This chapter documents the hardware and software implementation environment of our GPU training pipeline and three-tier forensic web platform, defines all classification, calibration, and paired statistical evaluation metrics mathematically, and presents our complete empirical and system-level results across eight GPU experiments, 53 synthetic image degradations, four external cross-dataset benchmarks, controlled Stable Diffusion leave-one-generator-out (LOGO) evaluation, three cross-paradigm neural backbones, 16 deterministic fault-injection scenarios, and a $2{,}700$-case selective governance benchmark.
+
+\section{Environment Setup}
+\label{sec:ch4_env}
+
+To guarantee deterministic reproducibility across deep learning training, statistical stress testing, and full-stack web execution, all experiments and platform tiers were executed under locked hardware and software specifications summarized in Table~\ref{tab:ch4_env}.
+
+\begin{table}[!htb]
+\centering
+\caption{Hardware, deep learning, and full-stack web platform environment specifications.}
+\label{tab:ch4_env}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.45in} P{1.65in} Y@{}}
+\toprule
+\textbf{Platform Tier} & \textbf{Component / Framework} & \textbf{Verified Specification and Role} \\
+\midrule
+GPU Compute Tier & NVIDIA Tesla T4 ($16$\,GB) & CUDA $12.8$ (\texttt{sm\_75}), FP16 mixed-precision training \& 53-perturbation runs ($14{,}912$\,MB usable VRAM). \\
+Deep Learning Stack & Python $3.12$, PyTorch $2.10$ & FastAI $2.8.7$, \texttt{timm}, \texttt{torchvision}, \texttt{plum-dispatch} $2.5.7$, atomic SHA-256 epoch checkpointing. \\
+Forensic Core (M1--M18) & Python $3.11$ / $3.12$ & Decoupled Trust Boundary A/B packages, NumPy, SciPy, Pillow, OpenCV/Haar \& spectral collectors. \\
+Backend API (M13) & Django $5.2.19$ \& DRF $3.18.3$ & Seven single-responsibility apps, 10 REST endpoints, \texttt{\_PIPELINE\_LOCK} mutex, 7 rotating log channels. \\
+Frontend Web (M14) & React $18.3$ \& Vite $6.0$ & Tailwind CSS $3.4$, React Router $6.28$, 14 pages, 24 ARIA-accessible components, Vitest suite. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across the neural specialist tier, eight controlled GPU experiments were executed under immutable YAML configurations validated by 47 pre-launch schema and split-integrity checks. Table~\ref{tab:ch4_runs} details the architecture, dataset split, single mutated factor, learning rate, best validation epoch, GPU runtime, and validation-frozen operating threshold $t$ for every experiment.
+
+\begin{table}[!htb]
+\centering
+\caption{Configuration, training duration, best epoch, and validation-frozen threshold across all eight controlled GPU experiments.}
+\label{tab:ch4_runs}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.32in} P{0.85in} Y r r r r@{}}
+\toprule
+\textbf{Experiment Name} & \textbf{Backbone} & \textbf{Split \& Controlled Factor} & \textbf{Base LR} & \textbf{Best Ep.} & \textbf{Time (m)} & \textbf{Val.\ $t$} \\
+\midrule
+Baseline ResNet-50 & ResNet-50 & Grouped split ($\text{seed}=42$, $224$\,px) & $3.31\times 10^{-4}$ & 7 & $36.7$ & $0.3951$ \\
+LOGO Holdout & ResNet-50 & LOGO split (\texttt{stable\_\allowbreak diffusion} out) & $3.31\times 10^{-4}$ & 9 & $66.0$ & $0.4420$ \\
+Seed-43 Replicate & ResNet-50 & Grouped split ($\text{seed}=43$ replicate) & $3.31\times 10^{-4}$ & 9 & $56.5$ & $0.4069$ \\
+No-Augmentation & ResNet-50 & Grouped split (augmentation off) & $3.31\times 10^{-4}$ & 3 & $20.1$ & $0.4853$ \\
+No-Pretraining & ResNet-50 & Grouped split (random init., 11 ep.) & $3.31\times 10^{-4}$ & 10 & $33.1$ & $0.4475$ \\
+Reduced-Res.\ (160\,px) & ResNet-50 & Grouped split ($160\times 160$\,px input) & $3.31\times 10^{-4}$ & 10 & $25.2$ & $0.2846$ \\
+EfficientNet-B4 Comp. & EffNet-B4 & Grouped split ($224$\,px fairness grid) & $3.00\times 10^{-4}$ & 9 & $77.4$ & $0.5161$ \\
+ViT-B/16 Comparator & ViT-B/16 & Grouped split ($224$\,px patch tokens) & $2.00\times 10^{-4}$ & 10 & $89.7$ & $0.4906$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across the software engineering tier, automated quality verification (\texttt{run\_all\_tests.py} and \texttt{run\_uat.py}) executed 85 deterministic unit, API, smoke, regression, and frontend component tests (55 forensic core tests, 18 Django REST API and thread-polling tests, and 12 Vitest frontend tests plus a clean production \texttt{vite build}), one live cross-tier React-to-Django browser integration test, and six live HTTP User Acceptance Testing scenarios covering authentic fake/real portraits, corrupted PNG streams, zero-face stops, disallowed \texttt{.bmp} rejections, and graceful \textit{Unknown} degradation under unavailable model weights.
+
+\FloatBarrier
+\section{Testing and Evaluation Metrics}
+\label{sec:ch4_metrics}
+
+Let $\text{TP}$, $\text{TN}$, $\text{FP}$, and $\text{FN}$ denote true positives (correctly detected synthetic faces), true negatives (correctly verified authentic faces), false positives (authentic faces misclassified as synthetic), and false negatives (missed synthetic faces) at a validation-frozen threshold $t$. To prevent class-imbalance distortion, raw accuracy is never reported in isolation; instead, every experiment is evaluated across balanced discrimination, error-direction, ranking, calibration, and paired statistical metrics.
+
+First, directional error rates, sensitivity (Recall), specificity, Precision, $\text{F}_1$-score, Balanced Accuracy ($\text{BA}$), and Matthews Correlation Coefficient ($\text{MCC} \in [-1,1]$) are computed as:
+\begin{equation}
+  \text{Recall} = \frac{\text{TP}}{\text{TP}+\text{FN}} = 1 - \text{FNR}, \qquad
+  \text{Specificity} = \frac{\text{TN}}{\text{TN}+\text{FP}} = 1 - \text{FPR},
+  \label{eq:ch4_recspec}
+\end{equation}
+\begin{equation}
+  \text{BA} = \frac{1}{2}\!\left(\text{Recall} + \text{Specificity}\right), \qquad
+  \text{F}_1 = \frac{2\,\text{TP}}{2\,\text{TP} + \text{FP} + \text{FN}},
+  \label{eq:ch4_baf1}
+\end{equation}
+\begin{equation}
+  \text{MCC} = \frac{\text{TP}\cdot\text{TN} - \text{FP}\cdot\text{FN}}{\sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}},
+  \label{eq:ch4_mcc}
+\end{equation}
+supplemented by threshold-free ROC-AUC and Precision-Recall AUC (PR-AUC).
+
+Second, probability calibration across $M = 15$ equal-width probability bins $\{B_m\}_{m=1}^{M}$ over $n$ test samples is quantified by Expected Calibration Error ($\text{ECE}$), Maximum Calibration Error ($\text{MCE}$), and Brier score:
+\begin{equation}
+  \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n} \left|\text{acc}(B_m) - \text{conf}(B_m)\right|, \qquad
+  \text{MCE} = \max_{1\le m \le M} \left|\text{acc}(B_m) - \text{conf}(B_m)\right|,
+  \label{eq:ch4_ece}
+\end{equation}
+\begin{equation}
+  \text{Brier} = \frac{1}{n}\sum_{i=1}^{n} \left(p_i - y_i\right)^2, \qquad y_i \in \{0,1\}.
+  \label{eq:ch4_brier}
+\end{equation}
+
+Third, paired model comparisons over identical test items ($n = 7{,}505$) compute $10{,}000$ paired percentile bootstrap resamples (seed $49$) for $\Delta\text{ROC-AUC} = \text{AUC}_{\text{challenger}} - \text{AUC}_{\text{baseline}}$ (applying Bonferroni-adjusted $98.3\%$ confidence intervals across the three factor ablations for family-wise $\alpha = 0.05$, and $95.0\%$ intervals for seed repeatability and backbone comparators), alongside the exact two-sided binomial McNemar test on discordant binary prediction counts $(b, c)$. Because single-seed runs provide $n = 2 < 6$ baseline seeds (below the minimum sample size for a two-sided Wilcoxon signed-rank test at $\alpha = 0.05$), all comparisons report saved-run differences without asserting multi-seed superiority.
+
+\FloatBarrier
+\section{Results and Discussion}
+\label{sec:ch4_results}
+
+\subsection{Executive Summary of Experimental Tracks}
+\label{subsec:ch4_execsummary}
+
+To provide a structured, non-cramped synthesis of our entire empirical campaign before examining each evaluation phase in depth, Tables~\ref{tab:ch4_sum1}, \ref{tab:ch4_sum2}, and \ref{tab:ch4_sum3} partition high-level experimental outcomes into three thematic tables covering (1) in-distribution discrimination, subgroup errors, and perturbation stress testing, (2) cross-dataset transfer, unseen-generator holdout, and one-factor ablations, and (3) multi-backbone cross-paradigm scaling and whole-platform M1--M18 governance.
+
+\begin{table}[!htb]
+\centering
+\caption{Executive summary of in-distribution discrimination, subgroup heterogeneity, and 53-perturbation stress testing on ArtiFact.}
+\label{tab:ch4_sum1}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.20in} P{1.08in} Y Y Y@{}}
+\toprule
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Discrimination} & \textbf{Error \& Calibration Profile} & \textbf{Forensic Implication} \\
+\midrule
+In-Distribution Baseline & ArtiFact test ($7{,}505$) & ROC-AUC $0.9261$, PR-AUC $0.9348$, BA $0.8483$, MCC $0.6978$ & FNR $18.29\%$, FPR $12.05\%$, ECE $0.0525$, MCE $0.1544$ & High aggregate AUC hides intermediate-bin miscalibration \\
+Subgroup Heterogeneity & 13 seen gens + 3 reals ($7{,}505$) & $0.0\%$ FNR on StarGAN/CIPS vs.\ $43.7\%$ FNR on StyleGAN3 & Projected GAN $42.1\%$ FNR; MetFaces paintings $36.7\%$ FPR & Alias-free GANs and non-studio reals defeat one global cutoff \\
+Perturbation Stress & 53 conditions ($7{,}505\times 53$) & Mild lighting/color shifts drop BA by $<0.10$ ($\text{AUC}\approx 0.90$) & Blur, noise, $0.35\times$ downscale, and JPEG-10 push BA $\approx 0.50$ & Fine-detail loss shifts real logits upward ($\text{FPR}\rightarrow 1.0$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Executive summary of cross-dataset generalization, controlled unseen-generator holdout, and one-factor ablation outcomes.}
+\label{tab:ch4_sum2}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.20in} P{1.08in} Y Y Y@{}}
+\toprule
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Quantitative Result} & \textbf{Secondary / Paired Errors} & \textbf{Forensic Implication} \\
+\midrule
+Cross-Dataset Shift & 4 external corpora ($38{,}864$) & $48.1\%$ unseen-generator FNR ($50.2\%$ on DiFF diffusion) & Authentic FPR: $30.4\%$ FFHQ, $76.7\%$ RAISE, $82.6\%$ FairFace & Standalone CNNs issue severe demographic false accusations \\
+Unseen Generator LOGO & ArtiFact LOGO ($1{,}923$ / $299$) & Seen-generator recall $83.3\%$ vs.\ unseen SD recall $15.2\%$ & Paired 299-image SD recall drops from $96.3\%$ to $13.7\%$ & Pure generator shift collapses recall without camera domain shift \\
+One-Factor Ablations & ArtiFact paired test ($7{,}505$) & Seed-43 noise floor $+0.0011$ AUC ($p=0.964$, $\kappa=0.8662$) & No-pretrain $-0.2243$, 160\,px $-0.0376$, no-aug $-0.0336$ AUC & Pretraining, $224$\,px resolution, and augmentation all matter \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Executive summary of multi-backbone cross-paradigm scaling and whole-platform M1--M18 forensic governance outcomes.}
+\label{tab:ch4_sum3}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.20in} P{1.08in} Y Y Y@{}}
+\toprule
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Quantitative Result} & \textbf{Residual / Abstention Profile} & \textbf{Forensic Implication} \\
+\midrule
+Multi-Backbone Scaling & 5 corpora $\times$ 3 models ($46{,}369\times 3$) & ViT-B/16 hits $0.9750$ ID AUC, $0.9153$ BA, $0.0211$ ECE ($0.9893$ on 140k) & ViT-B/16 misses $64.0\%$ DiFF, $82.1\%$ Synthbuster; $62.5\%$ FairFace FPR & Backbone capacity alone cannot prevent silent OOD failure \\
+Deterministic Fault Audit & 16 M1--M18 scenarios ($16$) & $16/16$ scenario passes; $135$ verified sentences; $60.02$\,ms latency & $0$ hallucinations; $0$ silent faults; $p=0.99$ capped at $C_{\text{dec}}=0.3333$ & Enforces strict trust isolation and anti-hallucination guarantees \\
+2,700-Case Governance & 9 clean, degraded \& OOD tracks ($2{,}700$) & $K=3$ cuts wrong verdicts to $3.0\%$ ArtiFact, $1.3\%$ 140k, $3.0\%$ Synthbuster & Cuts FairFace wrong verdicts to $22.3\%$, DiFF to $33.3\%$; JPEG/noise $100\%$ cut & Cross-paradigm consensus and 4D caps convert errors into abstention \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\subsection{Training Dynamics, In-Distribution Discrimination, and Operating Thresholds}
+\label{subsec:ch4_indist}
+
+The primary baseline ResNet-50 session completed 11 scheduled epochs ($1$ frozen + $10$ unfrozen) in $36.7$ minutes on a Tesla T4 GPU with zero warnings. Figure~\ref{fig:ch4_val_auc} and Figure~\ref{fig:ch4_loss} depict the validation ROC-AUC progression and training/validation cross-entropy loss curves, showing smooth convergence to minimum validation loss ($0.3424$) at epoch~7 before early stopping at epoch~11.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0024_v1.pdf}
+  \caption{Validation ROC-AUC trajectory across training epochs for the completed baseline ResNet-50 session on ArtiFact.}
+  \label{fig:ch4_val_auc}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0025_v1.pdf}
+  \caption{Training and validation cross-entropy loss trajectories for the completed baseline ResNet-50 session.}
+  \label{fig:ch4_loss}
+\end{figure}
+
+Applying the validation-selected operating points unchanged to the held-out ArtiFact test partition ($n = 7{,}505$: $3{,}779$ synthetic and $3{,}726$ authentic portraits) yields the classification metrics and threshold trade-offs reported in Table~\ref{tab:ch4_operating}. Notice that validation ($0.9341$ ROC-AUC) and test ($0.9261$ ROC-AUC) generalize tightly within a $0.0080$ gap, while shifting between screening ($t=0.0894$) and high-specificity review ($t=0.6288$) trades false negatives directly against false positives.
+
+\begin{table}[!htb]
+\centering
+\caption{Validation and held-out test metrics alongside validation-selected operating-point trade-offs for the baseline ResNet-50.}
+\label{tab:ch4_operating}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}Y r r r r r r r r@{}}
+\toprule
+\textbf{Partition / Operating Point} & \textbf{Cutoff $t$} & \textbf{AUC} & \textbf{BA} & \textbf{MCC} & \textbf{$\text{F}_1$} & \textbf{Recall} & \textbf{FNR} & \textbf{FPR} \\
+\midrule
+Validation Split ($n=7{,}502$) & $0.3951$ & $0.9341$ & $0.8565$ & $0.7142$ & $0.8516$ & $0.8293$ & $0.1707$ & $0.1163$ \\
+Test Primary Frozen ($n=7{,}505$) & $0.3951$ & $0.9261$ & $0.8483$ & $0.6978$ & $0.8442$ & $0.8171$ & $0.1829$ & $0.1205$ \\
+Test High-Sensitivity ($\text{val FNR}\le 0.05$) & $0.0894$ & $0.9261$ & $0.7799$ & $0.5938$ & $0.8129$ & $0.9447$ & $0.0553$ & $0.3849$ \\
+Test High-Specificity ($\text{val FPR}\le 0.05$) & $0.6288$ & $0.9261$ & $0.8328$ & $0.6820$ & $0.8121$ & $0.7211$ & $0.2789$ & $0.0556$ \\
+Test Max-$\text{F}_1$ Reference & $0.3099$ & $0.9261$ & $0.8423$ & $0.6848$ & $0.8447$ & $0.8513$ & $0.1487$ & $0.1667$ \\
+Test Fixed $0.50$ Reference & $0.5000$ & $0.9261$ & $0.8471$ & $0.7003$ & $0.8364$ & $0.7788$ & $0.2212$ & $0.0845$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:ch4_thresh} plots full test-set score and error trajectories across thresholds $t \in [0,1]$, and Figure~\ref{fig:ch4_cm} displays the resulting confusion matrix ($3{,}088$ TP, $691$ FN, $3{,}277$ TN, $449$ FP) at $t = 0.3951$.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.58\textwidth]{figures/FIG0013_v1.pdf}
+  \caption{Classification scores and directional error rates across probability thresholds on the ArtiFact test split ($n=7{,}505$), marking thresholds selected strictly on validation.}
+  \label{fig:ch4_thresh}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.52\textwidth]{figures/FIG0014_v1.pdf}
+  \caption{Confusion matrix of the baseline ResNet-50 on the held-out ArtiFact test split ($n=7{,}505$) at validation-frozen threshold $t=0.3951$.}
+  \label{fig:ch4_cm}
+\end{figure}
+
+\FloatBarrier
+\subsection{Probability Calibration and Subgroup Error Heterogeneity}
+\label{subsec:ch4_cal_subgroup}
+
+To examine whether raw ResNet-50 softmax outputs represent trustworthy statements of forensic probability, Figure~\ref{fig:ch4_cal_curve} presents the 15-bin calibration reliability curve on the ArtiFact test split ($\text{ECE} = 0.0525$, $\text{MCE} = 0.1544$, Brier score $0.1128$), while Figure~\ref{fig:ch4_cal_hist} plots the corresponding logarithmic sample count distribution across those 15 bins as a standalone diagnostic figure.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.54\textwidth]{figures/FIG0011a_v1.pdf}
+  \caption{Calibration reliability curve of the baseline ResNet-50 across 15 equal-width predicted fake-probability bins on the ArtiFact test split ($n=7{,}505$, $\text{ECE}=0.0525$, $\text{MCE}=0.1544$).}
+  \label{fig:ch4_cal_curve}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.54\textwidth]{figures/FIG0011b_v1.pdf}
+  \caption{Sample count histogram per predicted fake-probability bin on the ArtiFact test split ($n=7{,}505$, logarithmic scale).}
+  \label{fig:ch4_cal_hist}
+\end{figure}
+
+Inspecting Figure~\ref{fig:ch4_cal_curve} alongside Figure~\ref{fig:ch4_cal_hist} and the predicted-class confidence reliability plot in Figure~\ref{fig:ch4_acc_conf} exposes why aggregate ECE ($0.0525$) can mislead practitioners: nearly half of all test samples cluster near $0.0$ or $1.0$, masking substantial miscalibration in intermediate probability bins (peaking at $+0.1544$ in $[0.200,0.267]$) and systematic overconfidence across six of ten confidence deciles (mean predicted confidence $0.8785$ vs.\ empirical accuracy $0.8481$). This empirical mismatch directly motivates Module M9's validation-bin lookup $A_{\text{val}}(r)$.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0012_v1.pdf}
+  \caption{Empirical accuracy versus predicted-class confidence $\max(p, 1-p)$ at threshold $t=0.3951$ on the ArtiFact test split ($n=7{,}505$).}
+  \label{fig:ch4_acc_conf}
+\end{figure}
+
+Disaggregating the $1{,}140$ test errors across individual synthetic generators and authentic portrait sources in Figure~\ref{fig:ch4_subgroups} and Table~\ref{tab:ch4_subgroups} reveals striking intra-dataset heterogeneity.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/FIG0015_v1.pdf}
+  \caption{Per-generator false negative rates and per-real-source false positive rates with 95\% Wilson confidence intervals on the ArtiFact test split ($t=0.3951$).}
+  \label{fig:ch4_subgroups}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\caption{Disaggregated subgroup error rates, 95\% Wilson confidence intervals, error shares, and mean $P(\text{fake})$ across all 16 ArtiFact test strata ($n=7{,}505$).}
+\label{tab:ch4_subgroups}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabularx}{\textwidth}{@{}P{0.44in} Y R{0.38in} R{0.42in} R{0.52in} C{1.05in} R{0.58in} R{0.58in}@{}}
+\toprule
+\textbf{True Class} & \textbf{Generator / Real Source} & \textbf{$n$} & \textbf{Errors} & \textbf{Error Rate} & \textbf{Wilson 95\% CI} & \textbf{Class Err.\ Share} & \textbf{Mean $P(\text{fake})$} \\
+\midrule
+Fake & \texttt{stylegan3} & 284 & 124 & $43.7\%$ & $38.0\%$--$49.5\%$ & $17.9\%$ & $0.479$ \\
+Fake & \texttt{projected\_gan} & 304 & 128 & $42.1\%$ & $36.7\%$--$47.7\%$ & $18.5\%$ & $0.517$ \\
+Fake & \texttt{stylegan2} & 313 & 120 & $38.3\%$ & $33.1\%$--$43.8\%$ & $17.4\%$ & $0.569$ \\
+Fake & \texttt{mat} & 272 & 104 & $38.2\%$ & $32.7\%$--$44.1\%$ & $15.1\%$ & $0.556$ \\
+Fake & \texttt{lama} & 290 & 72 & $24.8\%$ & $20.2\%$--$30.1\%$ & $10.4\%$ & $0.670$ \\
+Fake & \texttt{stylegan1} & 312 & 73 & $23.4\%$ & $19.0\%$--$28.4\%$ & $10.6\%$ & $0.659$ \\
+Fake & \texttt{taming\_transformer} & 281 & 29 & $10.3\%$ & $7.3\%$--$14.4\%$ & $4.2\%$ & $0.796$ \\
+Fake & \texttt{gansformer} & 283 & 15 & $5.3\%$ & $3.2\%$--$8.6\%$ & $2.2\%$ & $0.839$ \\
+Fake & \texttt{stable\_diffusion} & 299 & 11 & $3.7\%$ & $2.1\%$--$6.5\%$ & $1.6\%$ & $0.915$ \\
+Fake & \texttt{sfhq} & 302 & 9 & $3.0\%$ & $1.6\%$--$5.6\%$ & $1.3\%$ & $0.906$ \\
+Fake & \texttt{face\_synthetics} & 279 & 6 & $2.2\%$ & $1.0\%$--$4.6\%$ & $0.9\%$ & $0.947$ \\
+Fake & \texttt{cips} & 265 & 0 & $0.0\%$ & $0.0\%$--$1.4\%$ & $0.0\%$ & $0.968$ \\
+Fake & \texttt{stargan} & 295 & 0 & $0.0\%$ & $0.0\%$--$1.3\%$ & $0.0\%$ & $0.990$ \\
+\midrule
+Real & \texttt{metfaces} & 150 & 55 & $36.7\%$ & $29.4\%$--$44.6\%$ & $12.2\%$ & $0.356$ \\
+Real & \texttt{ffhq} & 1,882 & 275 & $14.6\%$ & $13.1\%$--$16.3\%$ & $61.2\%$ & $0.171$ \\
+Real & \texttt{celebahq} & 1,694 & 119 & $7.0\%$ & $5.9\%$--$8.3\%$ & $26.5\%$ & $0.099$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Even though all 13 synthetic generators were balanced in training, Table~\ref{tab:ch4_subgroups} shows that four high-realism architectures (\texttt{stylegan3} $43.7\%$, \texttt{projected\_gan} $42.1\%$, \texttt{stylegan2} $38.3\%$, and \texttt{mat} $38.2\%$) account for $68.9\%$ of all missed fakes ($33.7\%$ of false negatives occurring at high raw confidence $\ge 0.90$), whereas \texttt{stargan} and \texttt{cips} incur $0.0\%$ FNR. Among authentic portraits, scanned paintings in \texttt{metfaces} suffer $36.7\%$ FPR compared to $7.0\%$ on \texttt{celebahq}, confirming strong sensitivity to non-studio real textures \cite{Wu_2026}.
+
+\FloatBarrier
+\subsection{Perturbation Robustness Across Fifty-Three Degradations}
+\label{subsec:ch4_robustness}
+
+To preserve clarity across all 53 synthetic degradation conditions spanning 15 perturbation families ($n=7{,}505$ test images per condition), Figures~\ref{fig:ch4_pert_row1}, \ref{fig:ch4_pert_row2}, and \ref{fig:ch4_pert_row3} partition the balanced accuracy and ROC-AUC trajectories into three five-panel row figures labeled \textbf{(4.9a)--(4.9e)}, \textbf{(4.10a)--(4.10e)}, and \textbf{(4.11a)--(4.11e)}, complemented by the complete numerical summary in Table~\ref{tab:ch4_perturbations} and subgroup error shifts in Figure~\ref{fig:ch4_pert_subgroups}.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.97\textwidth]{figures/FIG0016_th_a_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories under illumination, cropping, and contrast perturbations on the ArtiFact test split ($n=7{,}505$): (4.9a) brightness reduction, (4.9b) brightness elevation, (4.9c) center crop, (4.9d) contrast reduction, and (4.9e) contrast elevation.}
+  \label{fig:ch4_pert_row1}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.97\textwidth]{figures/FIG0016_th_b_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories under color and high-frequency degradations on the ArtiFact test split ($n=7{,}505$): (4.10a) desaturation, (4.10b) Gaussian blur, (4.10c) Gaussian noise, (4.10d) JPEG compression quality, and (4.10e) compound low-quality upload.}
+  \label{fig:ch4_pert_row2}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.97\textwidth]{figures/FIG0016_th_c_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories under geometric and scale perturbations on the ArtiFact test split ($n=7{,}505$): (4.11a) rectangular occlusion, (4.11b) color oversaturation, (4.11c) spatial downscaling, (4.11d) in-plane rotation, and (4.11e) spatial upscaling.}
+  \label{fig:ch4_pert_row3}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\caption{Perturbation robustness summary across all 15 distortion families at the frozen threshold $t=0.3951$ ($n=7{,}505$ per condition).}
+\label{tab:ch4_perturbations}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabularx}{\textwidth}{@{}P{1.22in} l l R{0.42in} r r r r l Y@{}}
+\toprule
+\textbf{Perturbation Family} & \textbf{Tol.} & \textbf{Worst} & \textbf{Worst BA} & \textbf{$\Delta$BA} & \textbf{$\Delta$AUC} & \textbf{$\Delta$FNR} & \textbf{$\Delta$FPR} & \textbf{Shift} & \textbf{Degradation Pattern} \\
+\midrule
+\texttt{low\_quality\_upload} & none & \texttt{0.35\_30} & $0.4999$ & $-0.3485$ & $-0.3947$ & $-0.1826$ & $+0.8795$ & to fake & ranking loss \\
+\texttt{resolution} & none & \texttt{0.35} & $0.5000$ & $-0.3483$ & $-0.2343$ & $-0.1829$ & $+0.8795$ & to fake & ranking loss \\
+\texttt{gaussian\_blur} & none & \texttt{2} & $0.5039$ & $-0.3444$ & $-0.1930$ & $-0.1807$ & $+0.8696$ & to fake & ranking loss \\
+\texttt{gaussian\_noise} & none & \texttt{0.1} & $0.5043$ & $-0.3440$ & $-0.3714$ & $-0.1815$ & $+0.8696$ & to fake & ranking loss \\
+\texttt{center\_crop} & none & \texttt{0.7} & $0.5620$ & $-0.2863$ & $-0.0775$ & $-0.1762$ & $+0.7488$ & to fake & ranking loss \\
+\texttt{jpeg} & none & \texttt{10} & $0.6014$ & $-0.2469$ & $-0.2569$ & $+0.0783$ & $+0.4155$ & to fake & ranking loss \\
+\texttt{upscaling} & none & \texttt{2} & $0.6941$ & $-0.1543$ & $-0.0153$ & $-0.1614$ & $+0.4699$ & to fake & threshold shift \\
+\texttt{contrast\_down} & \texttt{0.9} & \texttt{0.5} & $0.7516$ & $-0.0967$ & $-0.0230$ & $-0.1244$ & $+0.3178$ & to fake & ranking loss \\
+\texttt{occlusion} & \texttt{0.1} & \texttt{0.3} & $0.7590$ & $-0.0893$ & $-0.0451$ & $-0.0828$ & $+0.2614$ & to fake & ranking loss \\
+\texttt{rotation} & none & \texttt{30} & $0.7625$ & $-0.0858$ & $-0.0707$ & $+0.1831$ & $-0.0115$ & to real & ranking loss \\
+\texttt{desaturate} & \texttt{0.75} & \texttt{0} & $0.7641$ & $-0.0842$ & $-0.0533$ & $-0.0439$ & $+0.2123$ & to fake & ranking loss \\
+\texttt{brightness\_down} & \texttt{0.75} & \texttt{0.5} & $0.7829$ & $-0.0654$ & $-0.0172$ & $-0.1045$ & $+0.2354$ & to fake & threshold shift \\
+\texttt{contrast\_up} & \texttt{1.25} & \texttt{1.5} & $0.7934$ & $-0.0550$ & $-0.0329$ & $+0.1585$ & $-0.0486$ & to real & ranking loss \\
+\texttt{brightness\_up} & \texttt{1.25} & \texttt{1.5} & $0.8040$ & $-0.0443$ & $-0.0359$ & $+0.0953$ & $-0.0067$ & to real & ranking loss \\
+\texttt{oversaturate} & \texttt{1.5} & \texttt{2} & $0.8242$ & $-0.0241$ & $-0.0145$ & $+0.0770$ & $-0.0287$ & to real & threshold shift \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across Figures~\ref{fig:ch4_pert_row1}--\ref{fig:ch4_pert_row3} and Table~\ref{tab:ch4_perturbations}, global photometric shifts in panels (4.9a), (4.9b), (4.9d), (4.9e), (4.10a), and (4.11b) reduce balanced accuracy by less than $0.10$, whereas high-frequency detail destruction in Gaussian blur (4.10b), Gaussian noise (4.10c), JPEG quality 10 (4.10d), compound low-quality upload (4.10e), and spatial downscaling (4.11c) drives balanced accuracy to chance ($\approx 0.50$). As Figure~\ref{fig:ch4_pert_subgroups} confirms, this collapse is sharply asymmetric: authentic sources (\texttt{celebahq} and \texttt{ffhq}) experience $+0.87$ to $+0.93$ surges in FPR ($\text{FPR}\rightarrow 1.00$), turning degraded real portraits into systematic false accusations unless intercepted by M2/M3 physical quality collectors.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/FIG0017_v1.pdf}
+  \caption{Change in subgroup error rate per generator and authentic source at each perturbation family's strongest severity level relative to clean ArtiFact test rates.}
+  \label{fig:ch4_pert_subgroups}
+\end{figure}
+
+\FloatBarrier
+\subsection{Cross-Dataset Generalization and Leave-One-Generator-Out Evaluation}
+\label{subsec:ch4_cross}
+
+Zero-shot evaluation of the baseline ResNet-50 at its frozen threshold ($t = 0.3951$) across four external open-license corpora ($38{,}864$ external images) exposes severe bidirectional generalization failure, detailed in Table~\ref{tab:ch4_cross} and plotted in Figure~\ref{fig:ch4_cross}.
+
+\begin{table}[!htb]
+\centering
+\caption{Zero-shot cross-dataset generalization metrics of the baseline ResNet-50 across ArtiFact and four external benchmarks ($t=0.3951$).}
+\label{tab:ch4_cross}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.42in} Y r r r r r r@{}}
+\toprule
+\textbf{Dataset} & \textbf{Evaluation Composition ($n$)} & \textbf{Recall} & \textbf{FNR} & \textbf{Spec.} & \textbf{FPR} & \textbf{BA} & \textbf{AUC} \\
+\midrule
+ArtiFact \cite{Rahman_2023} & $3{,}779$ fake / $3{,}726$ real ($7{,}505$) & $0.8171$ & $0.1829$ & $0.8795$ & $0.1205$ & $0.8483$ & $0.9261$ \\
+DiFF \cite{Cheng_2024} & $7{,}364$ unseen DM fakes ($7{,}364$) & $0.4976$ & $0.5024$ & N/A & N/A & N/A & N/A \\
+140k Faces \cite{Xhlulu_2020,Karras_2019} & $10{,}000$ fake / $10{,}000$ real ($20{,}000$) & $0.9083$ & $0.0917$ & $0.6963$ & $0.3037$ & $0.8023$ & $0.9012$ \\
+Synthbuster \cite{Bammey_2024} & $1{,}350$ DM / $150$ RAISE ($1{,}500$) & $0.7630$ & $0.2370$ & $0.2333$ & $0.7667$ & $0.4981$ & $0.5172$ \\
+FairFace \cite{Karkkainen_2021} & $10{,}000$ demographic reals ($10{,}000$) & N/A & N/A & $0.1741$ & $0.8259$ & N/A & N/A \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.58\textwidth]{figures/FIG0018_v1.pdf}
+  \caption{Cross-dataset false negative and false positive rates of the baseline ResNet-50 across ArtiFact and four external benchmarks.}
+  \label{fig:ch4_cross}
+\end{figure}
+
+While related StyleGAN portraits in 140k Faces incur only $9.17\%$ FNR, overall FNR across 17 unseen generator families surges to $48.1\%$ ($50.24\%$ on DiFF diffusion faces, reaching $81.5\%$ on \texttt{FreeDoM\_I} and $72.8\%$ on \texttt{FreeDoM\_T}). Simultaneously, authentic external portraits suffer $30.37\%$ FPR on 140k FFHQ JPEGs, $76.67\%$ FPR on Synthbuster RAISE camera scenes ($\text{ROC-AUC}=0.5172$), and $82.59\%$ FPR across FairFace's seven demographic groups (mean $P(\text{fake})=0.7969$).
+
+To isolate pure unseen-generator failure without camera-pipeline confounds, Figure~\ref{fig:ch4_logo} reports the controlled Stable Diffusion LOGO experiment within ArtiFact \cite{Rahman_2023}. Although the LOGO ResNet-50 achieves $0.937$ validation ROC-AUC and $83.3\%$ recall across its 12 seen generators, recall on all $1{,}923$ held-out Stable Diffusion images plunges to $15.2\%$ ($293/1{,}923$), and paired recall on the exact 299 shared test images drops by $82.6$ percentage points from $96.3\%$ (seen in baseline) to $13.7\%$ (unseen in LOGO). Figure~\ref{fig:ch4_diag} contrasts the lowest-error (a)--(e) versus highest-error (f)--(j) portraits across all five corpora, showing visually realistic diffusion syntheses that evade standalone scoring alongside authentic diverse faces falsely flagged at high probability.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/FIG0019_v1.pdf}
+  \caption{Controlled leave-one-generator-out evaluation on ArtiFact comparing (a) seen-generator versus held-out Stable Diffusion recall and (b) paired recall across 299 shared test images.}
+  \label{fig:ch4_logo}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/FIG0032_v1.jpg}
+  \caption{Criterion-selected lowest-error (a)--(e) versus highest-error (f)--(j) diagnostic samples ($224\times 224$\,px) across all five benchmark datasets.}
+  \label{fig:ch4_diag}
+\end{figure}
+
+\FloatBarrier
+\subsection{One-Factor Ablation Study and Paired Statistical Verification}
+\label{subsec:ch4_ablations}
+
+Tables~\ref{tab:ch4_abl_ranked} and \ref{tab:ch4_abl_stats} present the fairness-compatible point-estimate comparison and paired $10{,}000$-resample bootstrap / exact McNemar statistical verification across the baseline ResNet-50 and its four single-factor ablations on the identical $7{,}505$-image ArtiFact test split.
+
+\begin{table}[!htb]
+\centering
+\caption{Fairness-compatible ranked comparison across the baseline ResNet-50 and four single-factor ablation runs on ArtiFact ($n=7{,}505$).}
+\label{tab:ch4_abl_ranked}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}r l Y r r r r r r r@{}}
+\toprule
+\textbf{Rank} & \textbf{Experiment} & \textbf{Single Mutated Factor} & \textbf{AUC} & \textbf{PR-AUC} & \textbf{BA} & \textbf{MCC} & \textbf{FNR} & \textbf{FPR} & \textbf{ECE} \\
+\midrule
+1 & Seed-43 Replicate & Random seed ($42\rightarrow 43$) & $0.9272$ & $0.9363$ & $0.8481$ & $0.6978$ & $0.1881$ & $0.1157$ & $0.0545$ \\
+2 & Baseline ResNet-50 & Reference config.\ ($\text{seed}=42$) & $0.9261$ & $0.9348$ & $0.8483$ & $0.6978$ & $0.1829$ & $0.1205$ & $0.0525$ \\
+3 & No-Augmentation & Augmentation disabled & $0.8925$ & $0.9042$ & $0.8059$ & $0.6120$ & $0.2056$ & $0.1825$ & $0.0378$ \\
+4 & Reduced-Res.\ (160\,px) & Input size ($160\times 160$\,px) & $0.8885$ & $0.9053$ & $0.8039$ & $0.6082$ & $0.2170$ & $0.1753$ & $0.0944$ \\
+5 & No-Pretraining & Random init.\ (no ImageNet) & $0.7017$ & $0.7092$ & $0.6452$ & $0.2912$ & $0.3162$ & $0.3935$ & $0.0230$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Paired 10,000-resample bootstrap ROC-AUC differences (seed 49) and exact two-sided McNemar tests against the baseline ResNet-50 ($n=7{,}505$).}
+\label{tab:ch4_abl_stats}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.48in} r r l r r Y@{}}
+\toprule
+\textbf{Challenger vs.\ Baseline} & \textbf{$\Delta$AUC} & \textbf{CI} & \textbf{Bootstrap CI} & \textbf{McNemar $p$} & \textbf{Disc.\ ($b/c$)} & \textbf{Saved-Run Finding} \\
+\midrule
+Seed-43 Replicate vs.\ Base & $+0.0011$ & $95.0\%$ & $[-0.0012, +0.0035]$ & $0.964$ & $251 / 249$ & Within seed noise floor \\
+No-Augmentation vs.\ Base & $-0.0336$ & $98.3\%$ & $[-0.0396, -0.0279]$ & $8.34\times 10^{-23}$ & $977 / 573$ & Challenger lower on split \\
+No-Pretraining vs.\ Base & $-0.2243$ & $98.3\%$ & $[-0.2383, -0.2101]$ & $7.10\times 10^{-217}$ & $2{,}012 / 491$ & Challenger lower on split \\
+Reduced-Res.\ (160\,px) vs.\ Base & $-0.0376$ & $98.3\%$ & $[-0.0447, -0.0307]$ & $1.36\times 10^{-21}$ & $991 / 596$ & Challenger lower on split \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figures~\ref{fig:ch4_abl_deltas}, \ref{fig:ch4_abl_roc}, and \ref{fig:ch4_abl_pr} visualize the ablation metric deltas against the Seed-43 repeatability band alongside paired ROC and Precision-Recall curves. Seed repeatability is remarkably tight ($+0.0011$ $\Delta$AUC, decision agreement $93.34\%$, $\kappa = 0.8662$, $p=0.964$), whereas disabling ImageNet pretraining ($-0.2243$ AUC), reducing spatial resolution to $160\times 160$\,px ($-0.0376$ AUC and nearly doubled ECE to $0.0944$), and omitting augmentation ($-0.0336$ AUC, early overfitting at epoch~3) all degrade discrimination far outside the Bonferroni-adjusted $98.3\%$ confidence bounds.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0020_v1.pdf}
+  \caption{One-factor ablation metric differences relative to the baseline ResNet-50 and the two-seed repeatability band.}
+  \label{fig:ch4_abl_deltas}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0021_v1.pdf}
+  \caption{Paired test-set ROC curves for the baseline ResNet-50 and four single-factor ablation runs ($n=7{,}505$).}
+  \label{fig:ch4_abl_roc}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.56\textwidth]{figures/FIG0022_v1.pdf}
+  \caption{Paired test-set Precision-Recall curves for the baseline ResNet-50 and four single-factor ablation runs ($n=7{,}505$).}
+  \label{fig:ch4_abl_pr}
+\end{figure}
+
+\FloatBarrier
+\subsection[Multi-Backbone Cross-Paradigm Comparison]{Multi-Backbone Cross-Paradigm Comparison (ResNet-50, EfficientNet-B4, ViT-B/16)}
+\label{subsec:ch4_backbones}
+
+To maintain clean readability without cramping ten heterogeneous columns into one narrow grid, we separate our multi-backbone cross-paradigm study ($46{,}369$ test images per model) into two focused tables: Table~\ref{tab:ch4_bb_id} reports in-distribution ArtiFact discrimination, calibration, and paired statistical comparisons against ResNet-50, while Table~\ref{tab:ch4_bb_ood} reports zero-shot cross-dataset error rates across all four external benchmarks.
+
+\begin{table}[!htb]
+\centering
+\caption{Multi-backbone in-distribution discrimination, calibration, and paired statistical differences on the ArtiFact test split ($n=7{,}505$).}
+\label{tab:ch4_bb_id}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{1.05in} r r r r r Y P{1.24in}@{}}
+\toprule
+\textbf{Specialist Model} & \textbf{AUC} & \textbf{PR-AUC} & \textbf{BA} & \textbf{MCC} & \textbf{ECE} & \textbf{$\Delta$AUC vs.\ ResNet-50 (95\% CI)} & \textbf{McNemar $p$ ($b/c$)} \\
+\midrule
+ViT-B/16 & $0.9750$ & $0.9775$ & $0.9153$ & $0.8311$ & $0.0211$ & $+0.0489$ $[+0.0439, +0.0541]$ & $5.20\times 10^{-53}$ (285/788) \\
+ResNet-50 & $0.9261$ & $0.9348$ & $0.8483$ & $0.6978$ & $0.0525$ & $+0.0000$ (Reference) & Reference \\
+EfficientNet-B4 & $0.8247$ & $0.8424$ & $0.7429$ & $0.4914$ & $0.0272$ & $-0.1014$ $[-0.1100, -0.0930]$ & $7.43\times 10^{-81}$ (1264/470) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Zero-shot cross-dataset error polarization across ResNet-50, EfficientNet-B4, and ViT-B/16 ($46{,}369$ evaluated test images per model).}
+\label{tab:ch4_bb_ood}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}P{0.98in} R{0.44in} R{0.42in} R{0.44in} R{0.44in} R{0.44in} R{0.44in} R{0.50in} Y@{}}
+\toprule
+\textbf{Specialist} & \textbf{DiFF FNR} & \textbf{140k AUC} & \textbf{140k FPR} & \textbf{Synth.\ AUC} & \textbf{Synth.\ FNR} & \textbf{Synth.\ FPR} & \textbf{FairFace FPR} & \textbf{OOD Bias Direction} \\
+\midrule
+ViT-B/16 & $64.03\%$ & $0.9893$ & $0.99\%$ & $0.6096$ & $82.07\%$ & $8.67\%$ & $62.52\%$ & Fake-conservative on DM scenes \\
+ResNet-50 & $50.24\%$ & $0.9012$ & $30.37\%$ & $0.5172$ & $23.70\%$ & $76.67\%$ & $82.59\%$ & Over-flags external real photos \\
+EfficientNet-B4 & $68.20\%$ & $0.7414$ & $22.09\%$ & $0.4279$ & $9.78\%$ & $94.00\%$ & $76.53\%$ & Over-flags external real photos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+As Tables~\ref{tab:ch4_bb_id}--\ref{tab:ch4_bb_ood} and Figure~\ref{fig:ch4_backbones} demonstrate, Vision Transformer ViT-B/16 achieves outstanding in-distribution performance ($0.9750$ ROC-AUC, $0.9153$ balanced accuracy, $0.0211$ ECE) and cuts 140k FFHQ false positives from $30.37\%$ down to $0.99\%$ ($0.9893$ ROC-AUC), whereas constraining EfficientNet-B4 (pretrained at $320$--$380$\,px) to the $224\times 224$ fairness grid compresses its \texttt{MBConv} receptive fields to $0.8247$ ROC-AUC \cite{Altamimi_2026}. Crucially, however, even the $0.9750$-AUC ViT-B/16 still misses $64.03\%$ of unseen DiFF diffusion faces, misses $82.07\%$ of Synthbuster diffusion syntheses ($\text{ECE}=0.6806$), and falsely accuses $62.52\%$ of FairFace authentic portraits. Because CNNs and ViT-B/16 polarize in opposite directions on out-of-distribution scenes (Figure~\ref{fig:ch4_backbones}(b)), fusing them in Module M7 turns silent single-backbone errors into explicit inter-specialist disagreement.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/FIG0034_v1.pdf}
+  \caption{Multi-backbone comparison across ResNet-50, EfficientNet-B4, and ViT-B/16 showing (a) paired in-distribution ROC curves ($n=7{,}505$) and (b) zero-shot cross-dataset FNR and FPR polarization ($n=46{,}369$ per model).}
+  \label{fig:ch4_backbones}
+\end{figure}
+
+\FloatBarrier
+\subsection{Whole-Platform Fault Verification and 2,700-Case Governance Benchmark}
+\label{subsec:ch4_platform}
+
+Table~\ref{tab:ch4_e14} reports the complete 16-scenario Phase E14 fault-injection and governance verification results across Modules M1--M18 (\texttt{CASE000001}--\texttt{CASE000016}), achieving $16/16$ scenario passes, $135$ programmatically verified reasoning sentences with zero ungrounded leaks, zero silent failures, and a mean orchestration latency of $60.02$\,ms.
+
+\begin{table}[!htb]
+\centering
+\caption{End-to-end whole-platform verification results across all 16 deterministic fault-injection and governance scenarios (M1--M18).}
+\label{tab:ch4_e14}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}l Y l r r r r r r@{}}
+\toprule
+\textbf{Scenario} & \textbf{Forensic Condition} & \textbf{M8 Verdict} & \textbf{EVs} & \textbf{$C_{\text{pred}}$} & \textbf{$C_{\text{ev}}$} & \textbf{$C_{\text{dec}}$} & \textbf{Sent.} & \textbf{ms} \\
+\midrule
+E14-01..02 & Canonical TP cases ($n=2$) & \textit{Fake} & 24 & $0.9717$ & $0.9000$ & $0.7955$ & 12 & $66.1$ \\
+E14-03..04 & Canonical TN cases ($n=2$) & \textit{Real} & 24 & $0.9717$ & $0.9000$ & $0.7955$ & 12 & $52.4$ \\
+E14-05..06 & Canonical FP cases ($n=2$) & \textit{Fake} & 24 & $0.9717$ & $0.9000$ & $0.7955$ & 12 & $58.1$ \\
+E14-07..08 & Canonical FN cases ($n=2$) & \textit{Real} & 24 & $0.9717$ & $0.9000$ & $0.7955$ & 12 & $68.5$ \\
+E14-09 & Specialist conflict (\texttt{contested}) & \textit{Inconclusive} & 26 & $0.4268$ & $0.3909$ & $0.2562$ & 12 & $80.3$ \\
+E14-10 & Unusable context + $p=0.99$ & \textit{Inconclusive} & 10 & $0.9717$ & $0.3333$ & $0.3333$ & 5 & $75.0$ \\
+E14-11 & Missing weights (\texttt{model\_unavail.}) & \textit{Unknown} & 22 & \texttt{null} & $0.8889$ & \texttt{null} & 11 & $102.3$ \\
+E14-12 & Specialist inference \texttt{timeout} & \textit{Unknown} & 22 & \texttt{null} & $0.8889$ & \texttt{null} & 11 & $149.1$ \\
+E14-13 & Disallowed upload (\texttt{unsupp.\_fmt}) & Halt ($\emptyset$) & 0 & \texttt{null} & \texttt{null} & \texttt{null} & 0 & $2.4$ \\
+E14-14 & Truncated file (\texttt{corrupted\_img}) & Halt ($\emptyset$) & 0 & \texttt{null} & \texttt{null} & \texttt{null} & 0 & $47.6$ \\
+E14-15 & Scene upload (\texttt{no\_face}) & Halt ($\emptyset$) & 0 & \texttt{null} & \texttt{null} & \texttt{null} & 0 & $7.2$ \\
+E14-16 & Group photo (\texttt{multiple\_faces}) & Halt ($\emptyset$) & 0 & \texttt{null} & \texttt{null} & \texttt{null} & 0 & $6.2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Finally, Table~\ref{tab:ch4_gov} and Figure~\ref{fig:ch4_gov} evaluate end-to-end error suppression across $2{,}700$ benchmark cases ($9$ tracks $\times 300$ stratified cases, using M6 physical bounds calibrated strictly on ArtiFact validation quantiles).
+
+\begin{table}[!htb]
+\centering
+\caption{Quantitative comparison of standalone neural errors versus single-specialist ($K=1$) and multi-specialist ($K=3$) M1--M18 governance across 2,700 benchmark cases.}
+\label{tab:ch4_gov}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabularx}{\textwidth}{@{}Y R{0.26in} R{0.46in} R{0.44in} R{0.46in} R{0.46in} R{0.46in} R{0.46in} C{0.92in}@{}}
+\toprule
+\textbf{Benchmark Track} & \textbf{$n$} & \textbf{ResNet Err.\ (\%)} & \textbf{ViT Err.\ (\%)} & \textbf{$K=1$ Wrong} & \textbf{$K=3$ Cov.} & \textbf{$K=3$ Abst.} & \textbf{$K=3$ Wrong} & \textbf{Err.\ Red.\ vs.\ ResNet/ViT} \\
+\midrule
+ArtiFact Clean \cite{Rahman_2023} & 300 & $14.33$ & $8.00$ & $14.00\%$ & $64.00\%$ & $36.00\%$ & $3.00\%$ & $79.07\%$ / $62.50\%$ \\
+ArtiFact JPEG ($Q=10$) & 300 & $39.33$ & N/A & $0.00\%$ & $0.00\%$ & $100.00\%$ & $0.00\%$ & $100.00\%$ / N/A \\
+ArtiFact Blur ($r=3.0$) & 300 & $49.67$ & N/A & $13.67\%$ & $25.67\%$ & $74.33\%$ & $13.67\%$ & $72.48\%$ / N/A \\
+ArtiFact Noise ($\sigma=0.10$) & 300 & $49.33$ & N/A & $0.00\%$ & $0.00\%$ & $100.00\%$ & $0.00\%$ & $100.00\%$ / N/A \\
+ArtiFact Downscale ($0.25\times$) & 300 & $50.00$ & N/A & $25.67\%$ & $45.00\%$ & $55.00\%$ & $25.67\%$ & $48.67\%$ / N/A \\
+DiFF Unseen DM \cite{Cheng_2024} & 300 & $49.33$ & $59.33$ & $46.67\%$ & $50.00\%$ & $50.00\%$ & $33.33\%$ & $32.43\%$ / $43.82\%$ \\
+140k Faces \cite{Xhlulu_2020,Karras_2019} & 300 & $18.67$ & $12.00$ & $18.33\%$ & $50.67\%$ & $49.33\%$ & $1.33\%$ & $92.86\%$ / $88.89\%$ \\
+Synthbuster DM \cite{Bammey_2024} & 300 & $49.33$ & $43.33$ & $29.00\%$ & $10.33\%$ & $89.67\%$ & $3.00\%$ & $93.92\%$ / $93.08\%$ \\
+FairFace Real \cite{Karkkainen_2021} & 300 & $80.00$ & $60.33$ & $36.67\%$ & $32.33\%$ & $67.67\%$ & $22.33\%$ & $72.08\%$ / $62.98\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/FIG0033_v1.pdf}
+  \caption{End-to-end M1--M18 governance across 2,700 cases comparing (a) standalone, $K=1$, and $K=3$ erroneous verdict rates and (b) selective risk-coverage trajectories ($C_{\text{dec}}$ vs.\ raw margin $|p-t|$).}
+  \label{fig:ch4_gov}
+\end{figure}
+
+As shown in Table~\ref{tab:ch4_gov} and Figure~\ref{fig:ch4_gov}, physical integrity grading ($K=1$) eliminates $100.00\%$ of silent errors under JPEG $Q=10$ and Gaussian noise $\sigma=0.10$, while cross-paradigm consensus ($K=3$: ResNet-50, EfficientNet-B4, and ViT-B/16) reduces silent wrong verdicts to $3.00\%$ on clean ArtiFact ($95.31\%$ selective accuracy), $1.33\%$ on 140k Faces ($97.37\%$ selective accuracy), $3.00\%$ on Synthbuster ($93.92\%$ reduction), $22.33\%$ on FairFace ($72.08\%$ reduction), and $33.33\%$ on unseen DiFF ($43.82\%$ reduction vs.\ ViT-B/16). Crucially, Figure~\ref{fig:ch4_gov}(b) proves that whereas raw softmax margin $|p-t|$ remains trapped near $40\%$ selective error because degraded real faces saturate near $p\approx 0.999$, filtering on calibrated four-dimensional $C_{\text{dec}}$ drives selective error monotonically down to $4.21\%$ ($95.79\%$ selective accuracy). Compared against prior calibrated CNN ensembles \cite{Jin_2025}, OOD abnormality modules \cite{Maiano_2026}, operator-gating networks \cite{Shen_2026}, and high-cutoff judicial prototypes \cite{Hydara_2024}, our trust-bounded multi-specialist architecture prevents both recall collapse and silent false accusations while guaranteeing verified evidentiary provenance.
+
+\FloatBarrier
+\section{Summary}
+\label{sec:ch4_summary}
+
+This chapter presented the implementation environment, formal evaluation metrics, and empirical verification of both our deep learning specialists and the complete eighteen-module AI Forensic Analyst. Across eight GPU experiments, 53 perturbations, four external corpora, and $46{,}369$ cross-backbone evaluations, standalone classifiers---even a $0.9750$-AUC Vision Transformer---exhibit severe unseen-diffusion misses and external demographic false positives. By uniting physical signal validation, opposing-bias CNN+ViT fusion, validation-calibrated four-dimensional confidence, and image-blind four-way abstention, the proposed platform passed $16/16$ fault scenarios with zero hallucinations and suppressed up to $93.92\%$--$100.00\%$ of silent erroneous verdicts across $2{,}700$ benchmark cases. Chapter~5 next examines engineering standards compliance, societal and sustainability impacts, financial budgeting, and BAETE complex engineering problem mappings.

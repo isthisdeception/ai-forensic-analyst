@@ -1,37 +1,65 @@
-% Official Elsevier Q1 two-column journal layout with numeric (1, 2, 3...) affiliation labels:
-\documentclass[final,5p,times,twocolumn,numafflabel]{elsarticle}
-% For single-column review submission, swap line 2 with:
-% \documentclass[preprint,11pt,numafflabel]{elsarticle}
-% \usepackage[margin=0.8in]{geometry}
+% Single-column Elsevier journal manuscript layout with compact journal spacing
+\documentclass[preprint,10pt,times,numafflabel]{elsarticle}
+\usepackage[a4paper,top=0.66in,bottom=0.66in,left=0.70in,right=0.70in]{geometry}
 
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
 \usepackage{hyperref}
 \usepackage{microtype}
 \usepackage{url}
 \usepackage{xcolor}
-\usepackage{flushend}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}
 
-% Colorblind-safe IEEE / Elsevier palette for native vector TikZ diagrams
-\definecolor{slatefill}{HTML}{EBF3F9}
-\definecolor{slatestroke}{HTML}{1F618D}
-\definecolor{slatetext}{HTML}{154360}
-\definecolor{tealfill}{HTML}{E8F6F3}
-\definecolor{tealstroke}{HTML}{117A65}
-\definecolor{tealtext}{HTML}{0E6251}
-\definecolor{amberfill}{HTML}{FEF5E7}
-\definecolor{amberstroke}{HTML}{B9770E}
-\definecolor{ambertext}{HTML}{7E5109}
-\definecolor{crimsonfill}{HTML}{FDEDEC}
-\definecolor{crimsonstroke}{HTML}{922B21}
-\definecolor{crimsontext}{HTML}{641E16}
-\definecolor{neutralfill}{HTML}{F4F6F9}
-\definecolor{neutralstroke}{HTML}{566573}
-\definecolor{neutraltext}{HTML}{212F3C}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{1.5em}
+
+% Share a single strict FIFO float queue between tables and figures so order never swaps
+\makeatletter
+\let\ftype@table\ftype@figure
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-9pt \@plus -2pt \@minus -1pt}%
+  {4pt \@plus 1pt}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-7pt \@plus -1.5pt \@minus -1pt}%
+  {3pt \@plus 1pt}%
+  {\normalfont\normalsize\itshape}}
+\makeatother
+
+% Generous float packing so text fills page bottoms instead of leaving blank gaps
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.92}
+\renewcommand{\textfraction}{0.04}
+\renewcommand{\floatpagefraction}{0.88}
+\setcounter{topnumber}{5}
+\setcounter{bottomnumber}{5}
+\setcounter{totalnumber}{8}
+\flushbottom
+
+% Compact float, caption, list, equation, and bibliography vertical spacing
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\parskip}{0pt plus 1pt}
+\setlist[enumerate]{topsep=3pt,itemsep=2pt,parsep=0pt,partopsep=0pt,leftmargin=1.6em}
+\setlength{\bibsep}{0.5pt plus 0.3pt}
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\belowdisplayskip}{5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}%
+}
 
 \journal{Forensic Science International: Digital Investigation}
 
@@ -129,37 +157,37 @@ Synthetic face forensics \sep Deepfake detection \sep Cross-generator generaliza
 
 \section{Introduction}
 
-Recent advances in deep generative modeling have transformed facial synthesis from coarse image editing into photorealistic portrait generation \cite{Croitoru_2026}. Early synthesis pipelines relied primarily on Generative Adversarial Networks (GANs), where adversarial training progressively refined spatial fidelity across architectures such as StyleGAN and its successors \cite{Melnik_2024}. More recently, denoising and latent diffusion models have enabled text-conditioned, image-conditioned, and inpainting-based facial generation with substantially fewer geometric or blending flaws \cite{Cheng_2024}. While these tools support creative media and privacy-preserving data workflows, their misuse for impersonation, fabricated journalism, and manipulated legal evidence poses a serious challenge for digital forensic examiners \cite{Hydara_2024}.
+Recent advances in deep generative modeling have transformed facial synthesis from coarse image editing into photorealistic portrait generation, as surveyed by Croitoru et al.\ \cite{Croitoru_2026}. Early synthesis pipelines relied primarily on Generative Adversarial Networks (GANs), where adversarial training progressively refined spatial fidelity across architectures such as StyleGAN and its successors reviewed by Melnik et al.\ \cite{Melnik_2024}. More recently, denoising and latent diffusion models have enabled text-conditioned, image-conditioned, and inpainting-based facial generation with substantially fewer geometric or blending flaws, as shown by Cheng et al.\ \cite{Cheng_2024}. While these tools support creative media and privacy-preserving data workflows, their misuse for impersonation, fabricated journalism, and manipulated legal evidence poses a serious challenge for digital forensic examiners, as highlighted by Hydara et al.\ \cite{Hydara_2024}.
 
-In current research practice, synthetic face detection is overwhelmingly formulated as standalone binary classification \cite{Heidari_2023}. A convolutional neural network (CNN) or Vision Transformer (ViT) ingests a cropped face image and outputs a single scalar probability indicating whether the sample is authentic or synthetic \cite{Malik_2022}. On test partitions drawn from the same generator family and camera source as the training set, supervised detectors routinely exceed 95\% accuracy \cite{Khan_2024}. However, controlled cross-domain evaluations demonstrate that these classifiers frequently latch onto generator-specific upsampling traces \cite{Guarnera_2020} or superficial dataset shortcuts such as compression history and color statistics \cite{Altamimi_2026}. When deployed against unseen diffusion models \cite{Cheng_2024}, demographically diverse authentic portraits \cite{Xu_2024}, or heavily re-encoded social-media uploads \cite{Guo_2024}, standalone detectors experience steep spikes in both false negative rates (FNR, missed forgeries) and false positive rates (FPR, authentic faces misclassified as synthetic).
+In current research practice, synthetic face detection is overwhelmingly formulated as standalone binary classification, as documented by Heidari et al.\ \cite{Heidari_2023}. A convolutional neural network (CNN) or Vision Transformer (ViT) ingests a cropped face image and outputs a single scalar probability indicating whether the sample is authentic or synthetic, as summarized by Malik et al.\ \cite{Malik_2022}. On test partitions drawn from the same generator family and camera source as the training set, supervised detectors routinely exceed 95\% accuracy, as reported by Khan and Dang-Nguyen \cite{Khan_2024}. However, controlled cross-domain evaluations demonstrate that these classifiers frequently latch onto generator-specific upsampling traces exposed by Guarnera et al.\ \cite{Guarnera_2020} or superficial dataset shortcuts such as compression history and color statistics identified by Altamimi et al.\ \cite{Altamimi_2026}. When deployed against unseen diffusion models \cite{Cheng_2024}, demographically diverse authentic portraits audited by Xu et al.\ \cite{Xu_2024}, or heavily re-encoded social-media uploads studied by Guo et al.\ \cite{Guo_2024}, standalone detectors experience steep spikes in both false negative rates (FNR, missed forgeries) and false positive rates (FPR, authentic faces misclassified as synthetic).
 
-From an operational digital forensics standpoint, this fragility reflects an architectural flaw rather than merely a backbone limitation \cite{Silva_2022}. Monolithic classifiers conflate four distinct forensic responsibilities inside a single opaque pass: raw signal extraction, evidentiary reliability assessment, probability calibration, and final verdict issuance. When a standalone network outputs a raw softmax score of $0.99$ on a degraded or out-of-distribution image, an investigator receives no measure of empirical calibration \cite{Jin_2025}, no corroborating signal audit, and no structured mechanism to abstain \cite{Maiano_2026}. Conversely, enforcing a naive high probability cutoff to suppress false positives can cause severe recall collapse in judicial screening workflows \cite{Hydara_2024}.
+From an operational digital forensics standpoint, Silva et al.\ \cite{Silva_2022} noted that this fragility reflects an architectural flaw rather than merely a backbone limitation. Monolithic classifiers conflate four distinct forensic responsibilities inside a single opaque pass: raw signal extraction, evidentiary reliability assessment, probability calibration, and final verdict issuance. When a standalone network outputs a raw softmax score of $0.99$ on a degraded or out-of-distribution image, an investigator receives no measure of empirical calibration as analyzed by Jin et al.\ \cite{Jin_2025}, no corroborating signal audit, and no structured mechanism to abstain as explored by Maiano et al.\ \cite{Maiano_2026}. Conversely, Hydara et al.\ \cite{Hydara_2024} showed that enforcing a naive high probability cutoff to suppress false positives can cause severe recall collapse in judicial screening workflows.
 
 To address these limitations, this study re-examines synthetic face authentication from both an empirical failure-analysis perspective and a systems-forensics perspective. Specifically, this work makes four main contributions:
 
 \begin{enumerate}
-  \item \textbf{Open-License Cross-Paradigm and Multi-Backbone Stress Benchmark:} We assemble and audit a strictly public, open-license five-dataset benchmark (ArtiFact, Diffusion Facial Forgery, 140k Real and Fake Faces, Synthbuster, and FairFace) under deterministic seven-stage preprocessing and leakage-verified grouped and leave-one-generator-out (LOGO) splits. Using this benchmark, we quantify the failure modes of three distinct neural architectures (ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16) across calibration, subgroup heterogeneity, 53 synthetic perturbations, four external corpora, controlled Stable Diffusion holdout, and paired statistical ablations.
+  \item \textbf{Open-License Cross-Paradigm and Multi-Backbone Stress Benchmark:} We assemble and audit a strictly public, open-license five-dataset benchmark spanning ArtiFact \cite{Rahman_2023}, Diffusion Facial Forgery (DiFF) \cite{Cheng_2024}, 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019}, Synthbuster \cite{Bammey_2024}, and FairFace \cite{Karkkainen_2021} under deterministic seven-stage preprocessing and leakage-verified grouped and leave-one-generator-out (LOGO) splits. Using this benchmark, we quantify the failure modes of three distinct neural architectures (ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16) across calibration, subgroup heterogeneity, 53 synthetic perturbations, four external corpora, controlled Stable Diffusion holdout, and paired statistical ablations.
   \item \textbf{Trust-Bounded Eighteen-Module Forensic Architecture:} We design and implement the AI Forensic Analyst across eighteen single-responsibility modules (denoted M1 through M18), enforcing an explicit trust boundary between image-reading intake (M1), validation (M2), nine independent contextual collectors (M3), and an isolated deep learning specialist (M4) on one side, and an image-blind downstream core governed by an append-only evidence ledger (M5), non-destructive reliability validator (M6), pluggable fusion engine (M7), and sole four-way Decision Engine (M8: \textit{Real}, \textit{Fake}, \textit{Inconclusive}, \textit{Unknown}) on the other.
   \item \textbf{Validation-Calibrated Four-Dimensional Confidence and Abstention:} We formulate a transparent calibration framework (M9) that separates raw neural probability from empirical validation-bin accuracy ($C_{\text{pred}}$), collector reliability ($C_{\text{ev}}$), and pipeline execution completeness ($C_{\text{sys}}$), combining them into a conservatively capped decision confidence ($C_{\text{dec}}$) that prevents uncorroborated or contested neural scores from producing overconfident binary verdicts.
   \item \textbf{Programmatically Grounded Forensic Reasoning and End-to-End Verification:} We introduce an anti-hallucination reasoning engine (M11) that verifies every generated claim against immutable ledger identifiers alongside structured data-only explainability (M10), provenance-stamped reporting (M12), and full-stack web delivery (M13--M14), verifying the complete architecture across 16 end-to-end forensic fault and decision scenarios.
 \end{enumerate}
 
-The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews 44 peer-reviewed studies across frequency forensics, spatial and foundation-model detectors, biometric and reconstruction cues, fairness and robustness benchmarks, and uncertainty calibration. Section~\ref{sec:method} details the five-dataset benchmark, trust-bounded architecture, mathematical fusion and calibration equations, and grounded reporting pipeline. Section~\ref{sec:setup} describes the experimental setup and statistical evaluation protocols. Section~\ref{sec:results} presents and discusses the empirical stress-testing and platform verification results. Section~\ref{sec:limitations} outlines scope limitations, and Section~\ref{sec:conclusion} concludes the paper.
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews peer-reviewed studies across frequency forensics, spatial and foundation-model detectors, biometric and reconstruction cues, fairness and robustness benchmarks, and uncertainty calibration. Section~\ref{sec:method} details the five-dataset benchmark, trust-bounded architecture, end-to-end working procedure, mathematical fusion and calibration equations, and grounded reporting pipeline. Section~\ref{sec:setup} describes the experimental setup and statistical evaluation protocols. Section~\ref{sec:results} presents and discusses the empirical stress-testing and platform verification results. Section~\ref{sec:limitations} outlines scope limitations, and Section~\ref{sec:conclusion} concludes the paper.
 
 \section{Related Work}
 \label{sec:related}
 
-Research on synthetic face and AI-generated image forensics has expanded substantially across the transition from early GAN architectures to modern diffusion and foundation-model pipelines \cite{Croitoru_2026}. To establish a rigorous, traceable foundation without relying on unexamined citation clusters, we review 44 peer-reviewed studies organized across five methodological themes: frequency and convolutional trace analysis, spatial and foundation-model classification, biometric localization and proactive provenance, fairness and perturbation benchmarking, and uncertainty calibration with forensic governance.
+Research on synthetic face and AI-generated image forensics has expanded substantially across the transition from early GAN architectures to modern diffusion and foundation-model pipelines, as surveyed by Croitoru et al.\ \cite{Croitoru_2026}. To establish a rigorous, traceable foundation without relying on unexamined citation clusters, we review 44 peer-reviewed studies organized across five methodological themes: frequency and convolutional trace analysis, spatial and foundation-model classification, biometric localization and proactive provenance, fairness and perturbation benchmarking, and uncertainty calibration with forensic governance.
 
 \subsection{Frequency-Domain, Spectral, and Convolutional Trace Forensics}
 
-Signal-processing forensic methods inspect deterministic mathematical traces left by upsampling or iterative denoising operators rather than relying exclusively on opaque spatial representations \cite{Gragnaniello_2022}. In early GAN forensics, Guarnera et al.\ \cite{Guarnera_2020} modeled local pixel correlations with an Expectation-Maximization algorithm to extract convolutional fingerprints across five GAN architectures, showing that transposed-convolution layers imprint separable generator traces. Extending spectral inspection, Giudice et al.\ \cite{Giudice_2021} fitted Laplace beta distributions to $8\times 8$ Discrete Cosine Transform (DCT) alternating-current coefficients, achieving lightweight, inherently interpretable GAN detection without deep neural training. However, Alkishri et al.\ \cite{Alkishri_2024} demonstrated that targeted GAN fingerprint removal perturbations substantially degrade trace-based detectors, exposing their vulnerability to intentional anti-forensic laundering.
+As Gragnaniello et al.\ \cite{Gragnaniello_2022} established, signal-processing forensic methods inspect deterministic mathematical traces left by upsampling or iterative denoising operators rather than relying exclusively on opaque spatial representations. In early GAN forensics, Guarnera et al.\ \cite{Guarnera_2020} modeled local pixel correlations with an Expectation-Maximization algorithm to extract convolutional fingerprints across five GAN architectures, showing that transposed-convolution layers imprint separable generator traces. Extending spectral inspection, Giudice et al.\ \cite{Giudice_2021} fitted Laplace beta distributions to $8\times 8$ Discrete Cosine Transform (DCT) alternating-current coefficients, achieving lightweight, inherently interpretable GAN detection without deep neural training. However, Alkishri et al.\ \cite{Alkishri_2024} demonstrated that targeted GAN fingerprint removal perturbations substantially degrade trace-based detectors, exposing their vulnerability to intentional anti-forensic laundering.
 
 Because denoising diffusion models synthesize imagery through iterative score matching rather than single-pass transposed convolutions, GAN-calibrated spectral rules do not transfer directly to diffusion outputs. Addressing diffusion artifacts directly, Bammey \cite{Bammey_2024} proposed Synthbuster, a training-free pipeline applying cross-difference high-pass filtering and Fast Fourier Transform (FFT) peak analysis across nine diffusion generators, avoiding supervised training-set bias at the cost of sensitivity to heavy post-processing. Within learned architectures, Guo et al.\ \cite{Guo_2024} designed Space-Frequency Interactive Convolution (SFIConv) alongside Multichannel Constrained Separable Convolution to couple spatial and high-frequency features inside standard CNN backbones, reaching 96.47\% area under the receiver operating characteristic curve (ROC-AUC) on low-quality FaceForensics++ videos yet only 71.0\% ROC-AUC on unseen Celeb-DF. More recently, Yan et al.\ \cite{Yan_2026} combined four-subband Discrete Wavelet Transform window tiling with phase-only FFT attention across 65 generative models, achieving 92.1\% mean accuracy overall while observing sharp degradation to 44.1\%--52.1\% on face-swapping subsets and 54.6\%--60.8\% on social-media subsets.
 
 \subsection{Spatial CNNs, Vision Transformers, and Cross-Domain Generalization}
 
-Supervised spatial-domain classifiers represent the dominant paradigm in facial forgery detection \cite{Heidari_2023}. Early comparative studies evaluated standard convolutional architectures on constrained datasets: Taeb and Chi \cite{Taeb_2022} compared VGG19, DenseNet-121, and custom CNNs on a small augmented face dataset without cross-dataset testing, while Safwat et al.\ \cite{Safwat_2024} paired GAN feature extraction with ResNet classification on only 2,041 images. In social-media contexts, Preeti et al.\ \cite{Preeti_2023} explored an initial GAN-based social-media detector on a single distribution, which Sharma et al.\ \cite{Sharma_2025} subsequently extended into a multi-classifier ensemble improving compression resilience on GAN images while leaving diffusion synthesis untested. Competition benchmarks such as the Face Deepfake Detection Challenge organized by Guarnera et al.\ \cite{Guarnera_2022} standardized multi-GAN evaluation and confirmed the strong intra-domain performance of EfficientNet backbones, yet remained restricted to GAN-era distributions.
+As Heidari et al.\ \cite{Heidari_2023} reviewed, supervised spatial-domain classifiers represent the dominant paradigm in facial forgery detection. Early comparative studies evaluated standard convolutional architectures on constrained datasets: Taeb and Chi \cite{Taeb_2022} compared VGG19, DenseNet-121, and custom CNNs on a small augmented face dataset without cross-dataset testing, while Safwat et al.\ \cite{Safwat_2024} paired GAN feature extraction with ResNet classification on only 2,041 images. In social-media contexts, Preeti et al.\ \cite{Preeti_2023} explored an initial GAN-based social-media detector on a single distribution, which Sharma et al.\ \cite{Sharma_2025} subsequently extended into a multi-classifier ensemble improving compression resilience on GAN images while leaving diffusion synthesis untested. Competition benchmarks such as the Face Deepfake Detection Challenge organized by Guarnera et al.\ \cite{Guarnera_2022} standardized multi-GAN evaluation and confirmed the strong intra-domain performance of EfficientNet backbones, yet remained restricted to GAN-era distributions.
 
 When evaluated across unseen datasets and generative families, spatial classifiers suffer pronounced generalization drops. Khan and Dang-Nguyen \cite{Khan_2024} benchmarked eight supervised CNNs and two self-supervised transformers (DINO and CLIP) across four manipulation corpora, reporting that cross-dataset accuracy falls from above 95\% in-domain to 60\%--70\% out-of-domain and that pretraining diversity outweighs backbone complexity. On diffusion-generated faces, Cheng et al.\ \cite{Cheng_2024} introduced the 500,000-image Diffusion Facial Forgery (DiFF) dataset across 13 diffusion methods and showed that conventional detectors score below 30\% accuracy before proposing edge-graph regularization. Exploring transformer patch tokens, Arshed et al.\ \cite{Arshed_2024} reported 99.90\% F1 using a patch-wise ViT on a four-class StyleGAN2 and Stable Diffusion split, although cross-dataset validation was omitted. For structured source attribution, Guarnera et al.\ \cite{Guarnera_2024} arranged ResNet-101 modules into a three-level hierarchy separating authenticity, paradigm (GAN versus diffusion), and specific generator on an 83,000-image proprietary corpus.
 
@@ -183,43 +211,41 @@ Despite high legal stakes, very few studies address predictive uncertainty, out-
 
 Three recent studies directly investigate OOD detection, calibration, and selective abstention. Maiano et al.\ \cite{Maiano_2026} cascaded U-Net and Tiny DeiT classifiers with reconstruction- and attention-residual Abnormality modules on an 82,000-image continual deepfake benchmark, reaching 91.6\%--93.77\% OOD AUROC on content shifts while observing unsupervised OOD drops to 60.14\%--63.35\% and transformer attention collapse on cross-generator splits. Jin et al.\ \cite{Jin_2025} introduced PE-DD, embedding four Packed-Ensembles estimators with Steganalysis-Rich Model (SRM) filters to lower expected calibration error (ECE) to $0.005$--$0.020$ in-domain and achieve the lowest Brier score across four unseen benchmarks, although ECE still degraded six- to ten-fold under heavy compression without an explicit abstention state. Fatima et al.\ \cite{Fatima_2026} combined a semantic-plus-SRM two-stream network with worst-of-$K$ counter-forensic red-teaming and test-time defense on DeepFakeFace ($\text{ECE}\le 0.0196$), yet evaluated only 240 held-out test pairs without cross-dataset or GAN baselines. Table~\ref{tab:related_work} summarizes 21 representative detection and forensic frameworks across the reviewed literature.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Summary of representative synthetic face and AI-generated image detection methods in the reviewed literature.}
 \label{tab:related_work}
 \scriptsize
-\setlength{\tabcolsep}{3.8pt}
-\renewcommand{\arraystretch}{1.12}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l r l l l l l l l@{}}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\textwidth}{@{}P{1.02in} r P{1.16in} P{0.68in} P{0.84in} c P{0.62in} P{0.62in} Y@{}}
 \toprule
-\textbf{Study} & \textbf{Year} & \textbf{Core Method / Backbone} & \textbf{Domain} & \textbf{GAN / Diffusion Scope} & \textbf{Cross-Data} & \textbf{Calib.\ / Abstain} & \textbf{Explainability} & \textbf{Key Reported Limitation} \\
+\textbf{Study} & \textbf{Yr.} & \textbf{Core Method / Backbone} & \textbf{Domain} & \textbf{GAN / DM Scope} & \textbf{Cross} & \textbf{Cal./Abst.} & \textbf{XAI} & \textbf{Key Limitation} \\
 \midrule
-Guarnera et al.\ \cite{Guarnera_2020} & 2020 & EM convolutional trace extractor & Trace & 5 GANs / None & No & No / No & Inherent traces & Fails on diffusion synthesis \\
-Giudice et al.\ \cite{Giudice_2021} & 2021 & $8\times 8$ DCT Laplace beta statistics & Frequency & Multi-GAN / None & No & No / No & Inherent DCT & Degrades under heavy JPEG \\
-Huang et al.\ \cite{Huang_2022} & 2022 & FakeLocator (DeepLabv3 + parsing) & Spatial/Trace & 7 GANs, FF++ / None & Partial & No / No & Fakeness map & Requires paired masks; no DMs \\
-Silva et al.\ \cite{Silva_2022} & 2022 & Hierarchical CNN + WS-DAN + DFT/DCT & Hybrid & DFDC, Celeb-DF / None & Yes & Margin / No & Grad-CAM + DFT & Drops to 72.73\% on WildDeepfake \\
-Xue et al.\ \cite{Xue_2023} & 2023 & GLFNet (iris/pupil + ResNeSt) & Biometric+S & CelebA-HQ GAN / None & No & No / No & Physiological & Needs clear ocular landmarks \\
-Bammey \cite{Bammey_2024} & 2024 & Synthbuster residual FFT peaks & Frequency & None / 9 DMs & No & No / No & Spectral peaks & Sensitive to compression; no GANs \\
-Khan \& Dang-Nguyen \cite{Khan_2024} & 2024 & 8 CNNs + DINO/CLIP transformers & Spatial & 4 benchmarks / None & Yes & No / No & None & Cross-dataset drop to 60\%--70\% \\
-Guarnera et al.\ \cite{Guarnera_2024} & 2024 & 3-level hierarchical ResNet-101 & Hierarchical & 9 GANs / 4 DMs & No & No / No & Paradigm tree & Proprietary 83k dataset \\
-Cheng et al.\ \cite{Cheng_2024} & 2024 & Edge-graph regularization (DiFF) & Spatial/Graph & None / 13 DMs & No & No / No & Edge focus & Baselines $<30\%$ acc.; no GANs \\
-Hydara et al.\ \cite{Hydara_2024} & 2024 & Judicial ViT + Django prototype & Spatial & Pooled video / None & No & Cutoff / No & OpenCV heatmap & 18\% recall at 80\%--85\% cutoff \\
-Meng et al.\ \cite{Meng_2024} & 2024 & APN (DFT bands + orthogonal + MI) & Hybrid & BigGAN / 8 DMs & Yes & No / No & Layer-CAM & No compression or face audit \\
-Guo et al.\ \cite{Guo_2024} & 2024 & SFIConv + MCSConv CNN backbones & Space-Freq & HFF, FF++, DFDC / None & Yes & No / No & AFAM maps & 71.0\% Celeb-DF AUC; no DMs \\
-Zeng et al.\ \cite{Zeng_2025} & 2025 & Latent diffusion reconstruction error & Reconstruct. & None / DMs & No & No / No & Residual map & High multi-step latency \\
-Jin et al.\ \cite{Jin_2025} & 2025 & PE-DD (Packed-Ensembles + SRM) & Space-Freq & FF++, WDF / GenImage & Yes & ECE, Brier / No & Eigen-CAM & CNN-only; no OOD abstention \\
-Altamimi et al.\ \cite{Altamimi_2026} & 2026 & ResNet-101, EffNet-B4, Xception & Spatial & GAN / DM faces & No & No / No & Grad-CAM & 85\% zero-learning dataset bias \\
-Maiano et al.\ \cite{Maiano_2026} & 2026 & U-Net / Tiny DeiT + Abnormality OOD & Hybrid+OOD & CDDB GAN / non-GAN & Yes & No / OOD score & Attention map & ViT OOD fails on generator shift \\
-Fatima et al.\ \cite{Fatima_2026} & 2026 & Two-stream + worst-of-$K$ + TTD & Space-Freq & None / 4 DFF tasks & No & ECE / AURC & Weak FPN map & Small single dataset ($n=240$) \\
-Yan et al.\ \cite{Yan_2026} & 2026 & DWT window tiling + FFT phase & Dual-Freq & GANGen / 65 models & Yes & No / No & Branch visuals & 44.1\%--52.1\% on face-swapping \\
-Wu et al.\ \cite{Wu_2026} & 2026 & LASTED CLIP contrastive + probe & Vision-Lang & ForenSynths / DMs & Yes & No / No & None & AP-only; weakest on Deepfake \\
-Shen \& Tian \cite{Shen_2026} & 2026 & PORI-Gate 3-operator fusion & Trace/Gate & 9 GANs / CrossGen-38 & Yes & Diag.\ / No & Gate weights & DDPM threshold shift (76.4\% acc.) \\
-Reza et al.\ \cite{Reza_2026} & 2026 & ARC-Net (EffNet-B0 + attention) & Spatial & 140k + BD / None & Yes & Brier / No & IoU-checked CAM & No diffusion or JPEG tests \\
+Guarnera et al.\ \cite{Guarnera_2020} & 2020 & EM conv.\ trace extractor & Trace & 5 GANs / None & No & No / No & Traces & Fails on diffusion \\
+Giudice et al.\ \cite{Giudice_2021} & 2021 & $8\times 8$ DCT Laplace beta & Frequency & Multi-GAN / None & No & No / No & DCT & Heavy JPEG drop \\
+Huang et al.\ \cite{Huang_2022} & 2022 & FakeLocator (DeepLabv3) & Spatial / Tr. & 7 GANs, FF++ / None & Part. & No / No & Map & Needs masks; no DM \\
+Silva et al.\ \cite{Silva_2022} & 2022 & Hier.\ CNN + WS-DAN + DFT & Hybrid & DFDC, Celeb-DF / None & Yes & Marg.\ / No & CAM + DFT & 72.7\% WildDeepfake \\
+Xue et al.\ \cite{Xue_2023} & 2023 & GLFNet (iris + ResNeSt) & Biometric & CelebA-HQ GAN / None & No & No / No & Ocular & Clear eye landmarks \\
+Bammey \cite{Bammey_2024} & 2024 & Synthbuster FFT peaks & Frequency & None / 9 DMs & No & No / No & FFT & JPEG-fragile; no GAN \\
+Khan \& Dang-Nguyen \cite{Khan_2024} & 2024 & 8 CNNs + DINO/CLIP ViTs & Spatial & 4 corpora / None & Yes & No / No & None & 60\%--70\% OOD acc. \\
+Guarnera et al.\ \cite{Guarnera_2024} & 2024 & 3-level hier.\ ResNet-101 & Hierarch. & 9 GANs / 4 DMs & No & No / No & Tree & Private 83k dataset \\
+Cheng et al.\ \cite{Cheng_2024} & 2024 & Edge-graph reg.\ (DiFF) & Spat.\ / Graph & None / 13 DMs & No & No / No & Edges & Baselines $<30\%$ acc. \\
+Hydara et al.\ \cite{Hydara_2024} & 2024 & Judicial ViT + Django UI & Spatial & Pooled video / None & No & Cut.\ / No & Heatmap & 18\% recall @ 80\% cut \\
+Meng et al.\ \cite{Meng_2024} & 2024 & APN (DFT + orthog.\ + MI) & Hybrid & BigGAN / 8 DMs & Yes & No / No & LayerCAM & No JPEG / face test \\
+Guo et al.\ \cite{Guo_2024} & 2024 & SFIConv + MCSConv CNN & Space-Freq & HFF, FF++, DFDC & Yes & No / No & AFAM & 71\% Celeb-DF AUC \\
+Zeng et al.\ \cite{Zeng_2025} & 2025 & Latent DM reconstr.\ error & Reconstr. & None / DMs & No & No / No & Residual & Multi-step latency \\
+Jin et al.\ \cite{Jin_2025} & 2025 & PE-DD (Packed-Ens.\ + SRM) & Space-Freq & FF++, WDF / GenImg & Yes & ECE / No & EigenCAM & CNN-only; no abstain \\
+Altamimi et al.\ \cite{Altamimi_2026} & 2026 & ResNet-101, EffNet, Xcep. & Spatial & GAN / DM faces & No & No / No & GradCAM & 85\% zero-learn bias \\
+Maiano et al.\ \cite{Maiano_2026} & 2026 & U-Net / DeiT + Abnorm.\ OOD & Hyb.\ + OOD & CDDB GAN / non-GAN & Yes & No / OOD & Attention & ViT OOD gen.\ drop \\
+Fatima et al.\ \cite{Fatima_2026} & 2026 & Two-stream + worst-$K$ TTD & Space-Freq & None / 4 DFF tasks & No & ECE / AURC & FPN map & Small test ($n=240$) \\
+Yan et al.\ \cite{Yan_2026} & 2026 & DWT tiling + FFT phase & Dual-Freq & GANGen / 65 models & Yes & No / No & Visuals & 44\%--52\% face-swap \\
+Wu et al.\ \cite{Wu_2026} & 2026 & LASTED CLIP contrastive & Vis.-Lang & ForenSynths / DMs & Yes & No / No & None & AP-only; weak face \\
+Shen \& Tian \cite{Shen_2026} & 2026 & PORI-Gate 3-op.\ fusion & Trace / Gate & 9 GANs / CrossGen-38 & Yes & Diag.\ / No & Gates & DDPM score shift \\
+Reza et al.\ \cite{Reza_2026} & 2026 & ARC-Net (EffNet-B0 + att.) & Spatial & 140k + BD / None & Yes & Brier / No & IoU CAM & No DM or JPEG test \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
 Synthesizing Table~\ref{tab:related_work} across all 44 studies reveals four interlocking gaps that motivate our methodology: (1) severe cross-paradigm failure between GAN and diffusion distributions, (2) pervasive real-image domain and demographic shortcut bias, (3) uncalibrated neural probabilities that suffer threshold-shift collapse without safe abstention, and (4) the absence of an auditable, trust-bounded forensic architecture that decouples neural perception from evidence validation, multi-dimensional confidence, and programmatically verified reporting.
 
@@ -228,57 +254,61 @@ Synthesizing Table~\ref{tab:related_work} across all 44 studies reveals four int
 
 To overcome the fragility of standalone binary classifiers in evidentiary settings, our methodology couples rigorous empirical failure characterization with a trust-bounded, multi-module forensic decision architecture. Rather than treating a convolutional neural network as an autonomous arbiter, we treat neural inference as one fallible specialist signal that must be logged in an immutable ledger, graded for reliability alongside independent image-integrity collectors, calibrated against empirical validation accuracy, and evaluated by an image-blind four-way Decision Engine.
 
-The proposed methodology is structured in four parts. Subsection~\ref{subsec:benchmark} establishes our strictly public five-dataset benchmark, visual sample diversity, deterministic seven-stage preprocessing pipeline, and leakage-verified evaluation splits. Subsection~\ref{subsec:architecture} defines all eighteen modules (denoted M1 through M18) and formalizes the architectural trust boundaries separating raw image access from verdict authority. Subsection~\ref{subsec:fusion} derives the mathematical formulations governing reliability-weighted evidence fusion, validation-calibrated four-dimensional confidence estimation, and four-way abstention. Subsection~\ref{subsec:explain} details structured explainability, anti-hallucination sentence verification, and reproducible web delivery.
+The proposed methodology is structured in four parts. Subsection~\ref{subsec:benchmark} establishes our strictly public five-dataset benchmark, visual sample diversity, deterministic seven-stage preprocessing pipeline, and leakage-verified evaluation splits. Subsection~\ref{subsec:architecture} defines all eighteen modules (denoted M1 through M18), formalizes the architectural trust boundaries separating raw image access from verdict authority, and details the general end-to-end working procedure from image intake to final output. Subsection~\ref{subsec:fusion} derives the mathematical formulations governing reliability-weighted evidence fusion, validation-calibrated four-dimensional confidence estimation, and four-way abstention. Subsection~\ref{subsec:explain} details structured explainability, anti-hallucination sentence verification, and reproducible web delivery.
 
+\FloatBarrier
 \subsection{Public Multi-Dataset Benchmark, Visual Samples, and Leakage-Free Splitting}
 \label{subsec:benchmark}
 
-To eliminate license ambiguity and single-dataset shortcut blindness, we curate five strictly public, open-license corpora totaling more than 250,000 processed images. Each corpus fulfills a distinct forensic stress-testing role, as summarized in Table~\ref{tab:datasets}.
+To eliminate license ambiguity and single-dataset shortcut blindness, we curate five strictly public, open-license corpora totaling more than 250,000 processed images. Each corpus fulfills a distinct forensic stress-testing role with verified academic provenance, as summarized in Table~\ref{tab:datasets}.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
-\caption{Composition and evaluation roles of the five public benchmark datasets.}
+\caption{Composition, source citations, and evaluation roles of the five public benchmark datasets.}
 \label{tab:datasets}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}l l r X l@{}}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.42in} P{1.32in} R{0.68in} Y P{0.78in}@{}}
 \toprule
 \textbf{Benchmark Corpus} & \textbf{Primary Forensic Role} & \textbf{Processed Images} & \textbf{Class and Generator Composition} & \textbf{License} \\
 \midrule
-ArtiFact (face subset) & In-dist.\ train/val/test and LOGO & 50,000 & 25,000 real (FFHQ, CelebA-HQ, MetFaces) / 25,000 fake (13 GAN + DM gens) & MIT \\
+ArtiFact (face subset) \cite{Rahman_2023} & In-dist.\ train/val/test and LOGO & 50,000 & 25,000 real (FFHQ, CelebA-HQ, MetFaces) / 25,000 fake (13 GAN + DM gens) & MIT \\
 DiFF (official test) \cite{Cheng_2024} & Cross-dataset unseen diffusion stress & 51,452 & Fake-only faces across 13 diffusion generators (4 synthesis conditions) & Research Open \\
-140k Real and Fake Faces & Cross-dataset GAN and FFHQ benchmark & 140,000 & 70,000 FFHQ real / 70,000 StyleGAN fake portraits & Public Open \\
+140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019} & Cross-dataset GAN and FFHQ benchmark & 140,000 & 70,000 FFHQ real / 70,000 StyleGAN fake portraits & Public Open \\
 Synthbuster \cite{Bammey_2024} & Cross-dataset diffusion and scenes & 9,999 & 9,000 synthetic images (9 diffusion models) / 999 RAISE real photographs & CC BY 4.0 \\
-FairFace & Demographic authentic-face FPR audit & 97,698 & Real-only portraits balanced across 7 race/ethnicity groups & CC BY 4.0 \\
+FairFace \cite{Karkkainen_2021} & Demographic authentic-face FPR audit & 97,698 & Real-only portraits balanced across 7 race/ethnicity groups & CC BY 4.0 \\
 \bottomrule
 \end{tabularx}
-\end{table*}
+\end{table}
 
-To illustrate the visual realism, synthesis heterogeneity, and demographic breadth across all five benchmarks without selective omission, Figure~\ref{fig:samples} presents forty-nine deterministic preprocessed samples ($224\times 224$ pixels) spanning every evaluated authentic source, synthetic generator, and demographic race subgroup across the entire study (a companion ten-panel contrast pairing the lowest-error and highest-error diagnostic cases per corpus is provided in Supplementary Material Figure~S1). Block Figure~\ref{fig:samples}(a) displays all sixteen subgroups of the in-distribution ArtiFact benchmark, combining three authentic portrait corpora (CelebA-HQ, FFHQ, and MetFaces paintings) with thirteen seen GAN, transformer, inpainting, and diffusion generators (CIPS, FaceSynthetics, GANSformer, LaMa, MAT, Projected GAN, SFHQ, Stable Diffusion, StarGAN, StyleGAN1, StyleGAN2, StyleGAN3, and Taming Transformer). Block Figure~\ref{fig:samples}(b) presents authentic FFHQ and synthetic StyleGAN portrait pairs from 140k Real and Fake Faces, whereas Block Figure~\ref{fig:samples}(c) covers all twelve unseen diffusion face generators in the processed DiFF test suite across face editing (CoDiff, CycleDiff, Imagic), face swapping (DCFace, DiffFace), image-to-image (DreamBooth, FreeDoM-I, LoRA), and text-to-image synthesis (FreeDoM-T, HPS, Midjourney, SDXL). Finally, Block Figure~\ref{fig:samples}(d) depicts verified adult portraits across all seven FairFace demographic subgroups (Black, East Asian, Indian, Latino/Hispanic, Middle Eastern, Southeast Asian, and White), and Block Figure~\ref{fig:samples}(e) spans authentic RAISE camera photography alongside all nine commercial and open-weights diffusion models in Synthbuster (DALL-E~2, DALL-E~3, Firefly, GLIDE, Midjourney~v5, Stable Diffusion v1.3, v1.4, v2, and SDXL).
+To illustrate the visual realism, synthesis heterogeneity, and demographic breadth across all five benchmarks without selective omission, Figure~\ref{fig:samples} presents forty-nine deterministic preprocessed samples ($224\times 224$ pixels) spanning every evaluated authentic source, synthetic generator, and demographic race subgroup across the entire study (a companion ten-panel contrast pairing the lowest-error and highest-error diagnostic cases per corpus is provided in Supplementary Material Figure~S1).
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{figures/FIG0031_v1.pdf}
-\caption{Preprocessed authentic and synthetic samples ($224\times 224$\,px) covering every generator, source, and demographic subgroup across (a) ArtiFact, (b) 140k Faces, (c) DiFF, (d) FairFace, and (e) Synthbuster.}
+\includegraphics[width=0.95\textwidth]{figures/FIG0031_v1.pdf}
+\caption{Preprocessed authentic and synthetic samples ($224\times 224$\,px) covering every generator, source, and demographic subgroup across (a) ArtiFact \cite{Rahman_2023}, (b) 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019}, (c) DiFF \cite{Cheng_2024}, (d) FairFace \cite{Karkkainen_2021}, and (e) Synthbuster \cite{Bammey_2024}.}
 \label{fig:samples}
-\end{figure*}
+\end{figure}
 
-Every raw image passes through a deterministic seven-stage preprocessing pipeline (fixed random seed 42): (1) file integrity verification, (2) pre-modification metadata capture, (3) EXIF stripping, (4) minimum resolution filtering requiring side length at least $64$\,px, (5) lossless three-channel RGB PNG conversion, (6) bilinear resizing to $224\times 224$ pixels, and (7) runtime-only ImageNet channel normalization. Specifically, spatial denoising, sharpening, and histogram equalization are strictly forbidden so subtle high-frequency generative residuals remain intact. On ArtiFact, two leakage-verified splits are constructed: a grouped random partition stratified by identity and generator ($34{,}993$ train, $7{,}502$ validation, and $7{,}505$ test images), and a controlled leave-one-generator-out (LOGO) partition holding out all $1{,}923$ Stable Diffusion images exclusively for testing while training and validating on the remaining 12 seen generators plus real faces. Automated SHA-256 content-hash and identity-stem audits verify zero cross-split leakage across all partitions (exploratory distributions in Supplementary Material S2).
+In Figure~\ref{fig:samples}(a), all sixteen subgroups of the in-distribution ArtiFact benchmark \cite{Rahman_2023} are shown, combining three authentic portrait corpora (CelebA-HQ, FFHQ, and MetFaces paintings) with thirteen seen GAN, transformer, inpainting, and diffusion generators (CIPS, FaceSynthetics, GANSformer, LaMa, MAT, Projected GAN, SFHQ, Stable Diffusion, StarGAN, StyleGAN1, StyleGAN2, StyleGAN3, and Taming Transformer). Figure~\ref{fig:samples}(b) presents authentic FFHQ and synthetic StyleGAN portrait pairs from 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019}, whereas Figure~\ref{fig:samples}(c) covers all twelve unseen diffusion face generators in the processed DiFF test suite \cite{Cheng_2024} across face editing (CoDiff, CycleDiff, Imagic), face swapping (DCFace, DiffFace), image-to-image (DreamBooth, FreeDoM-I, LoRA), and text-to-image synthesis (FreeDoM-T, HPS, Midjourney, SDXL). Finally, Figure~\ref{fig:samples}(d) depicts verified adult portraits across all seven FairFace demographic subgroups \cite{Karkkainen_2021} (Black, East Asian, Indian, Latino/Hispanic, Middle Eastern, Southeast Asian, and White), and Figure~\ref{fig:samples}(e) spans authentic RAISE camera photography alongside all nine commercial and open-weights diffusion models in Synthbuster \cite{Bammey_2024} (DALL-E~2, DALL-E~3, Firefly, GLIDE, Midjourney~v5, Stable Diffusion v1.3, v1.4, v2, and SDXL).
 
-\subsection{Trust-Bounded Eighteen-Module Forensic Architecture (M1--M18)}
+Every raw image passes through a deterministic seven-stage preprocessing pipeline (fixed random seed 42): (1) file integrity verification, (2) pre-modification metadata capture, (3) EXIF stripping, (4) minimum resolution filtering requiring side length at least $64$\,px, (5) lossless three-channel RGB PNG conversion, (6) bilinear resizing to $224\times 224$ pixels, and (7) runtime-only ImageNet channel normalization. Specifically, spatial denoising, sharpening, and histogram equalization are strictly forbidden so subtle high-frequency generative residuals remain intact. On ArtiFact \cite{Rahman_2023}, two leakage-verified splits are constructed: a grouped random partition stratified by identity and generator ($34{,}993$ train, $7{,}502$ validation, and $7{,}505$ test images), and a controlled leave-one-generator-out (LOGO) partition holding out all $1{,}923$ Stable Diffusion images exclusively for testing while training and validating on the remaining 12 seen generators plus real faces. Automated SHA-256 content-hash and identity-stem audits verify zero cross-split leakage across all partitions (exploratory distributions in Supplementary Material S2).
+
+\FloatBarrier
+\subsection{Trust-Bounded Eighteen-Module Forensic Architecture and Working Procedure (M1--M18)}
 \label{subsec:architecture}
 
 To prevent any single neural classifier from silently issuing unverified verdicts, the AI Forensic Analyst decomposes digital image authentication into eighteen single-responsibility modules, denoted concisely as M1 through M18. For complete notation clarity throughout this paper, Table~\ref{tab:modules} defines every module identifier, its canonical name, its assigned architectural layer, and whether it is permitted to read raw image bytes or issue a forensic verdict.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Module definitions and trust-boundary permissions across the eighteen-module AI Forensic Analyst (M1--M18).}
 \label{tab:modules}
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{6pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}l X l l l@{}}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\textwidth}{@{}l Y l l l@{}}
 \toprule
 \textbf{Module Notation} & \textbf{Module Name} & \textbf{Architectural Layer} & \textbf{Reads Image Bytes} & \textbf{Verdict Authority} \\
 \midrule
@@ -302,185 +332,55 @@ M17 & Module Contract \& Schema Validator & Delivery \& Governance & No & No \\
 M18 & Multimodal Extensibility Registry & Delivery \& Governance & No & No \\
 \bottomrule
 \end{tabularx}
-\end{table*}
+\end{table}
 
-As detailed in Table~\ref{tab:modules}, the module permissions enforce two strict structural invariants across the platform. First, raw pixel and container access is confined exclusively to M1 through M4 inside Trust Boundary A, yet none of those four modules is permitted to emit a forensic verdict word. Second, sole verdict authority is vested in M8 inside Trust Boundary B, which has zero programmatic access to image bytes or model weights, while M13 through M18 handle web delivery, immutable case auditing, structured failure handling, and multimodal extensibility without duplicating decision rules. Figure~\ref{fig:architecture} illustrates the end-to-end dataflow and isolation barriers connecting Figure~\ref{fig:architecture}(a) Trust Boundary A, Figure~\ref{fig:architecture}(b) Trust Boundary B, and Figure~\ref{fig:architecture}(c) the Delivery and Governance Layer.
+As detailed in Table~\ref{tab:modules}, the module permissions enforce two strict structural invariants across the platform. First, raw pixel and container access is confined exclusively to M1 through M4 inside Trust Boundary A, yet none of those four modules is permitted to emit a forensic verdict word. Second, sole verdict authority is vested in M8 inside Trust Boundary B, which has zero programmatic access to image bytes or model weights, while M13 through M18 handle web delivery, immutable case auditing, structured failure handling, and multimodal extensibility without duplicating decision rules. Figure~\ref{fig:architecture} illustrates the structural isolation barriers connecting Trust Boundary A, Trust Boundary B, and the Delivery, Audit, and Extensibility Layer.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\scriptsize,
-  box/.style={draw=neutralstroke, fill=white, rounded corners=3pt, line width=0.8pt, align=center, minimum height=1.22cm, inner sep=3.5pt},
-  amberbox/.style={box, draw=amberstroke, fill=amberfill, text=ambertext},
-  crimsonbox/.style={box, draw=crimsonstroke, fill=crimsonfill, text=crimsontext},
-  slatebox/.style={box, draw=slatestroke, fill=slatefill, text=slatetext},
-  tealbox/.style={box, draw=tealstroke, fill=tealfill, text=tealtext},
-  arr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=0.8pt, draw=neutraltext, rounded corners=2pt},
-  darr/.style={arr, dashed, draw=crimsonstroke},
-  lbl/.style={font=\sffamily\tiny\bfseries, fill=white, inner sep=1.2pt, text=neutraltext}
-]
-
-% ================= BAND A: TRUST BOUNDARY A =================
-\node[box, text width=3.2cm] (m1) at (0,0) {\textbf{M1: Input Intake}\\Format \& $\le 20$\,MB cap\\SHA-256 + metadata};
-\node[box, text width=3.3cm] (m2) at (4.45,0) {\textbf{M2: Image Validation}\\Decode, RGB, noise,\\single-face gate};
-\node[box, text width=4.3cm] (m3) at (9.4,0) {\textbf{M3: 9 Signal Collectors}\\Metadata, stats, face, quality, FFT,\\compression, color, texture, XAI input};
-\node[amberbox, text width=3.2cm] (m4) at (14.25,0) {\textbf{M4: DL Specialist}\\ResNet-50: emits $P(\text{fake})$\\\textit{(Zero verdict authority)}};
-
-\node[crimsonbox, text width=7.65cm, minimum height=0.80cm] (f1) at (2.22,-1.62) {\textbf{Early Validation Stops (M16):} \texttt{unsupported\_format} $|$ \texttt{corrupted\_image} $|$ \texttt{no\_face} $|$ \texttt{multiple\_faces}\\\textit{Halt before collectors; omit verdict; append failed case record to M15}};
-
-% ================= BAND B: TRUST BOUNDARY B =================
-\node[box, text width=3.4cm] (m5) at (0,-4.15) {\textbf{M5: Evidence Ledger}\\Append-only \texttt{EVxxxxxx} IDs\\Immutable CSV storage};
-\node[box, text width=3.4cm] (m6) at (4.65,-4.15) {\textbf{M6: Evidence Validator}\\High / Med / Low / Unusable\\Conflict cross-citation};
-\node[box, text width=3.6cm] (m7) at (9.4,-4.15) {\textbf{M7: Evidence Fusion}\\Pluggable \texttt{FusionStrategy}\\Rule-based conclusion};
-\node[amberbox, text width=3.4cm] (m9) at (14.15,-4.15) {\textbf{M9: 4D Confidence}\\Val-calibrated $C_{\text{pred}}, C_{\text{ev}},$\\$C_{\text{sys}}$, capped $C_{\text{dec}}$};
-
-\node[crimsonbox, text width=3.4cm] (m8) at (0,-6.05) {\textbf{M8: Decision Engine}\\\textit{Sole Verdict Authority}\\Real $|$ Fake $|$ Inconcl.\ $|$ Unk.};
-\node[box, text width=3.4cm] (m10) at (4.65,-6.05) {\textbf{M10: Explainability}\\Structured data-only JSON\\\texttt{no\_data} when absent};
-\node[box, text width=3.6cm] (m11) at (9.4,-6.05) {\textbf{M11: Grounded Reasoning}\\Programmatic verification of\\every cited EV ID \& value};
-\node[box, text width=3.4cm] (m12) at (14.15,-6.05) {\textbf{M12: Report Generator}\\JSON, Markdown \& HTML\\Git + model provenance};
-
-% ================= BAND C: DELIVERY & GOVERNANCE =================
-\node[slatebox, text width=2.45cm, minimum height=1.05cm] (m13) at (-0.42,-8.60) {\textbf{M13: REST API}\\7 Django apps\\10 endpoints};
-\node[slatebox, text width=2.55cm, minimum height=1.05cm] (m14) at (2.55,-8.60) {\textbf{M14: Web UI}\\14 pages, 24 comp.\\4 conf.\ gauges};
-\node[box, text width=2.45cm, minimum height=1.05cm] (m15) at (5.55,-8.60) {\textbf{M15: Audit Trail}\\Append-only\\case ledger};
-\node[crimsonbox, text width=2.55cm, minimum height=1.05cm] (m16) at (8.55,-8.60) {\textbf{M16: Failures}\\8 failure modes\\0 silent fails};
-\node[box, text width=2.45cm, minimum height=1.05cm] (m17) at (11.55,-8.60) {\textbf{M17: Registry}\\Contract \& spec\\validator};
-\node[tealbox, text width=2.45cm, minimum height=1.05cm] (m18) at (14.55,-8.60) {\textbf{M18: Extensible}\\Audio / video /\\text hooks};
-
-% ================= BACKGROUND CONTAINERS =================
-\begin{scope}[on background layer]
-  \node[draw=slatestroke, fill=slatefill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(m1)(m2)(m3)(m4)(f1), inner xsep=7pt, inner ysep=16pt, yshift=8pt] (ba) {};
-  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=slatetext] at ([xshift=4pt,yshift=-3pt]ba.north west)
-        {(a) TRUST BOUNDARY A: Image-Reading Layer (Per-Collector Isolation, Zero Decision Authority)};
-
-  \node[draw=tealstroke, fill=tealfill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(m5)(m6)(m7)(m9)(m8)(m10)(m11)(m12), inner xsep=7pt, inner ysep=13pt, yshift=6pt] (bb) {};
-  \node[anchor=north east, font=\sffamily\scriptsize\bfseries, text=tealtext] at ([xshift=-6pt,yshift=-3pt]bb.north east)
-        {(b) TRUST BOUNDARY B: Image-Blind Evidence, Reasoning, Decision \& Reporting Layer (Validated EV IDs Only)};
-
-  \node[draw=neutralstroke, fill=neutralfill, rounded corners=4pt, line width=0.9pt,
-        fit=(m13)(m14)(m15)(m16)(m17)(m18), inner xsep=7pt, inner ysep=13pt, yshift=6pt] (bc) {};
-  \node[anchor=north east, font=\sffamily\scriptsize\bfseries, text=neutraltext] at ([xshift=-6pt,yshift=-3pt]bc.north east)
-        {(c) DELIVERY, AUDIT \& EXTENSIBILITY LAYER (M13--M18)};
-\end{scope}
-
-% ================= CLEAN NON-OVERLAPPING ARROWS =================
-\draw[arr] (m1) -- node[lbl] {accept} (m2);
-\draw[arr] (m2) -- node[lbl] {pass} (m3);
-\draw[arr] ([yshift=2pt]m2.north) -- ++(0,0.24) -| node[lbl, pos=0.25] {pass (isolated)} (m4.north);
-\draw[darr] (m1.south) -- node[lbl, text=crimsontext] {reject} (m1.south |- f1.north);
-\draw[darr] (m2.south) -- node[lbl, text=crimsontext] {fail} (m2.south |- f1.north);
-
-\draw[arr] (m3.south) |- (6.8,-2.74) -| node[lbl, pos=0.18] {EV items} (m5.north);
-\draw[arr] (m4.south) |- (6.8,-2.74);
-
-\draw[arr] (m5) -- (m6);
-\draw[arr] (m6) -- (m7);
-\draw[arr] (m7) -- (m9);
-\draw[arr] (m9.south) -- ++(0,-0.34) -| node[lbl, pos=0.25] {validated EV IDs (no image access)} (m8.north);
-\draw[arr] (m8) -- (m10);
-\draw[arr] (m10) -- (m11);
-\draw[arr] (m11) -- (m12);
-
-\draw[arr] (m12.south) |- (6.8,-7.32) -| node[lbl, pos=0.16] {reports \& status} (m13.north);
-\draw[arr] (6.8,-7.32) -| (m15.north);
-\draw[arr] (m13) -- (m14);
-
-\end{tikzpicture}%
-}
-\caption{Trust-bounded architecture of the eighteen-module AI Forensic Analyst across layers (a), (b), and (c).}
+\includegraphics[width=0.96\textwidth]{figures/FIG0027_v1.pdf}
+\caption{Trust-bounded architecture of the eighteen-module AI Forensic Analyst separating image-reading collectors in Trust Boundary A from image-blind decisioning in Trust Boundary B and delivery/governance services (M13--M18).}
 \label{fig:architecture}
-\end{figure*}
+\end{figure}
 
-Within Figure~\ref{fig:architecture}(a) Trust Boundary A (the image-reading perception layer), M1 enforces file-extension allowlists and a $20$\,MB upload cap while recording cryptographic SHA-256 file digests and rejecting malformed payloads without disk persistence. M2 then verifies image decodability, RGB channel integrity, spatial resolution, noise bounds, and single-face presence; inputs violating these preconditions trigger immediate structured halts via M16 (\texttt{unsupported\_format}, \texttt{corrupted\_image}, \texttt{no\_face}, or \texttt{multiple\_faces}) prior to collector execution, omitting any verdict while recording an auditable failed case row in M15. Validated portraits proceed in parallel to nine decoupled non-detector collectors under M3 (covering EXIF/container metadata, pixel statistics, face detection geometry, face quality, 2D FFT spectral energy, compression blockiness, color-channel distribution, local texture, and explainability tensor intake) and to the isolated Deep Learning Specialist M4. Collectors are prohibited from importing one another, and M4 emits only raw fake-class probability $p$, inference latency, and model provenance without applying any decision threshold or verdict label.
+Within Trust Boundary A in Figure~\ref{fig:architecture} (the image-reading perception layer), M1 enforces file-extension allowlists and a $20$\,MB upload cap while recording cryptographic SHA-256 file digests and rejecting malformed payloads without disk persistence. M2 then verifies image decodability, RGB channel integrity, spatial resolution, noise bounds, and single-face presence; inputs violating these preconditions trigger immediate structured halts via M16 (\texttt{unsupported\_format}, \texttt{corrupted\_image}, \texttt{no\_face}, or \texttt{multiple\_faces}) prior to collector execution, omitting any verdict while recording an auditable failed case row in M15. Validated portraits proceed in parallel to nine decoupled non-detector collectors under M3 (covering EXIF/container metadata, pixel statistics, face detection geometry, face quality, 2D FFT spectral energy, compression blockiness, color-channel distribution, local texture, and explainability tensor intake) and to the isolated Deep Learning Specialist M4. Collectors are prohibited from importing one another, and M4 emits only raw fake-class probability $p$, inference latency, and model provenance without applying any decision threshold or verdict label.
 
-Crossing into Figure~\ref{fig:architecture}(b) Trust Boundary B (the image-blind evidentiary and decision core), M5 assigns sequential immutable identifiers (\texttt{EVxxxxxx}) in an append-only ledger. M6 appends separate validation records grading each item's reliability tier as \texttt{high}, \texttt{medium}, \texttt{low}, or \texttt{unusable} and cross-referencing inter-collector conflicts without overwriting source records or imputing \texttt{null} values. All downstream reasoning, confidence, decision, and reporting modules (M7--M12) operate exclusively on validated \texttt{EV} ledger records and possess zero programmatic access to raw image bytes or neural weights, while Figure~\ref{fig:architecture}(c) governs API delivery, UI visualization, case auditing, and multimodal extensibility (M13--M18).
+Crossing into Trust Boundary B in Figure~\ref{fig:architecture} (the image-blind evidentiary and decision core), M5 assigns sequential immutable identifiers (\texttt{EVxxxxxx}) in an append-only ledger. M6 appends separate validation records grading each item's reliability tier as \texttt{high}, \texttt{medium}, \texttt{low}, or \texttt{unusable} and cross-referencing inter-collector conflicts without overwriting source records or imputing \texttt{null} values. All downstream reasoning, confidence, decision, and reporting modules (M7--M12) operate exclusively on validated \texttt{EV} ledger records and possess zero programmatic access to raw image bytes or neural weights.
 
+To clarify the operational execution sequence from start to finish, Figure~\ref{fig:working_procedure} depicts the general end-to-end working procedure when a single query portrait enters the AI Forensic Analyst, traverses all eighteen modules (M1--M18), and yields the final forensic output package.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/FIG0035_working_procedure_v1.pdf}
+\caption{General end-to-end working procedure of the proposed AI Forensic Analyst illustrating how a query portrait image enters the system, traverses all eighteen modules (Steps A--F across M1--M18), and produces the structured four-part forensic output.}
+\label{fig:working_procedure}
+\end{figure}
+
+As traced in Figure~\ref{fig:working_procedure}, each investigation executes in six deterministic operational steps: in Step A, M17 verifies module interface contracts before M1 and M2 perform cryptographic intake and single-face quality screening (routing malformed or zero/multi-face inputs directly to the M16 early halt gate and M15 failed-case log with zero verdict issued); in Step B, M18 dispatches the validated portrait in parallel across all nine M3 signal collectors and M4 deep learning specialist(s); in Step C, raw outputs cross into Trust Boundary B where M5 assigns immutable \texttt{EVxxxxxx} ledger records and M6 grades evidentiary reliability weights $w_i$ and inter-collector conflict flags; in Step D, M7 fuses directional specialist polarities, M9 computes calibrated four-dimensional confidence scores, and M8 issues the sole four-way verdict; in Step E, M10 compiles data-only explainability metadata, M11 programmatically verifies every reasoning sentence against ledger values, and M12 generates provenance-stamped reports; and in Step F, M15 logs the immutable \texttt{CASE-xxxx} audit entry while M13 and M14 deliver the four-way verdict, four-dimensional confidence profile, verified explanation/narrative, and downloadable case reports to the investigator.
+
+\FloatBarrier
 \subsection{Reliability-Weighted Fusion, Calibrated 4D Confidence, and 4-Way Decisioning}
 \label{subsec:fusion}
 
-The mathematical core of Trust Boundary B converts heterogeneous ledger records into a calibrated four-way forensic verdict through four sequential stages, depicted in Figure~\ref{fig:fusion}(a) through Figure~\ref{fig:fusion}(d).
+The mathematical core of Trust Boundary B converts heterogeneous ledger records into a calibrated four-way forensic verdict through four sequential stages, depicted in Figure~\ref{fig:fusion}.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\scriptsize,
-  card/.style={draw=neutralstroke, fill=white, rounded corners=3pt, line width=0.75pt, align=left, inner sep=4.5pt},
-  pill/.style={rounded corners=6pt, line width=0.8pt, align=center, font=\sffamily\scriptsize\bfseries, inner sep=3.5pt},
-  arr/.style={-{Stealth[length=2.4mm,width=1.7mm]}, line width=1.0pt, draw=neutraltext, rounded corners=3pt},
-  lbl/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.5pt, text=neutraltext}
-]
-
-% ================= STAGE 1 (TOP LEFT) =================
-\node[card, text width=7.4cm] (s1a) at (0,0) {\textbf{Directional Specialist (M4):} ResNet-50 $P(\text{fake}) = p$, validation-frozen threshold $t = 0.3951$ (or \texttt{model\_unavailable} / \texttt{timeout}).};
-\node[card, text width=7.4cm] (s1b) at (0,-1.08) {\textbf{Contextual Evidence (M3):} 9 independent collectors (metadata, stats, face, FFT, compression, color, texture, XAI input); cited as context only.};
-\node[card, draw=amberstroke, fill=amberfill, text=ambertext, text width=7.4cm] (s1c) at (0,-2.16) {\textbf{Validator Weights (M6):} $\text{high}=1.0$, $\text{med}=0.6$, $\text{low}=0.3$, $\text{unusable}=0.0$; non-destructive conflict cross-citation (source rows immutable).};
-
-% ================= STAGE 2 (TOP RIGHT) =================
-\node[card, text width=7.5cm] (s2a) at (9.45,0) {\textbf{Pluggable \texttt{FusionStrategy} (M7):} Active \texttt{rule\_based} v0.1.0 (\texttt{weighted}, \texttt{bayesian} reserved; unknown ID $\rightarrow$ M16 error).};
-\node[card, text width=7.5cm] (s2b) at (9.45,-1.08) {\textbf{Weighted Directional Aggregation:} $p \ge t \Rightarrow +w_k$ (\texttt{positive\_class}); $p < t \Rightarrow -w_k$ (\texttt{negative\_class}); unusable items excluded ($w=0$).};
-\node[card, text width=7.5cm] (s2c) at (9.45,-2.16) {\textbf{Fused Conclusion EV Item (Zero Verdict Words):} \texttt{positive\_class}, \texttt{negative\_class}, \texttt{contested} ($|B|<0.5$), or \texttt{no\_directional\_evidence}.};
-
-% ================= STAGE 3 (BOTTOM LEFT) =================
-\node[card, text width=7.4cm] (s3a) at (0,-5.00) {\textbf{1.\ Prediction ($C_{\text{pred}}$):} $r = p$ if $p \ge t$ else $1-p$; lookup val reliability bin accuracy $A_{\text{val}}(r)$; $C_{\text{pred}} = w_{\text{det}}\,A_{\text{val}}(r)$ (\texttt{null} if absent).};
-\node[card, text width=7.4cm] (s3b) at (0,-6.05) {\textbf{2.\ Evidence ($C_{\text{ev}}$) \& 3.\ System ($C_{\text{sys}}$):} $C_{\text{ev}} = \bar{w}\,(1 - 0.5\,\delta_{\text{conf}})$; $C_{\text{sys}} = N_{\text{usable}} / (N_{\text{att}} + N_{\text{ref}} + N_{\text{err}})$.};
-\node[card, text width=7.4cm] (s3c) at (0,-7.15) {\textbf{4.\ Decision ($C_{\text{dec}}$):} $C_{\text{base}} = 0.5 C_{\text{pred}} + 0.3 C_{\text{ev}} + 0.2 C_{\text{sys}}$; cap at $\min(C_{\text{ev}}, C_{\text{sys}})$ if either $\le 0.50$ or $N_{\text{ctx}}=0$; $\times 0.85$ single-source; $\times 0.50$ contested.};
-\node[pill, draw=crimsonstroke, fill=crimsonfill, text=crimsontext, text width=7.3cm] (s3d) at (0,-8.25) {Safety Override Verified: $p = 0.99$ with unusable collectors $\Rightarrow C_{\text{dec}} = 0.3333$ (\textit{Inconclusive})};
-
-% ================= STAGE 4 (BOTTOM RIGHT) =================
-\node[card, text width=7.5cm] (s4a) at (9.45,-4.95) {\textbf{Image-Blind Decision Engine (M8, Sole Verdict Authority):} Reads \textit{only} validated fused conclusion and 4D confidence EV IDs (zero image/weight access).};
-\node[pill, draw=crimsonstroke, fill=crimsonfill, text=crimsontext, text width=7.4cm] (o1) at (9.45,-5.92) {FAKE \quad (\texttt{positive\_class}, $\delta_{\text{conf}}=0$, $C_{\text{dec}} \ge 0.50$)};
-\node[pill, draw=tealstroke, fill=tealfill, text=tealtext, text width=7.4cm] (o2) at (9.45,-6.70) {REAL \quad (\texttt{negative\_class}, $\delta_{\text{conf}}=0$, $C_{\text{dec}} \ge 0.50$)};
-\node[pill, draw=amberstroke, fill=amberfill, text=ambertext, text width=7.4cm] (o3) at (9.45,-7.48) {INCONCLUSIVE \quad (\texttt{contested}, $\delta_{\text{conf}}=1$, or $C_{\text{dec}} < 0.50$)};
-\node[pill, draw=neutralstroke, fill=neutralfill, text=neutraltext, text width=7.4cm] (o4) at (9.45,-8.26) {UNKNOWN \quad (\texttt{no\_directional\_evidence}; $C_{\text{dec}} = \texttt{null}$)};
-
-% ================= STAGE CONTAINERS =================
-\begin{scope}[on background layer]
-  \node[draw=slatestroke, fill=slatefill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(s1a)(s1b)(s1c), inner xsep=6pt, inner ysep=13pt, yshift=6pt] (g1) {};
-  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=slatetext] at ([xshift=5pt,yshift=-3pt]g1.north west)
-        {(a) Stage 1: Validated Evidence Ledger (M3--M6)};
-
-  \node[draw=tealstroke, fill=tealfill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(s2a)(s2b)(s2c), inner xsep=6pt, inner ysep=13pt, yshift=6pt] (g2) {};
-  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=tealtext] at ([xshift=5pt,yshift=-3pt]g2.north west)
-        {(b) Stage 2: Reliability-Weighted Evidence Fusion (M7)};
-
-  \node[draw=amberstroke, fill=amberfill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(s3a)(s3b)(s3c)(s3d), inner xsep=6pt, inner ysep=13pt, yshift=6pt] (g3) {};
-  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=ambertext] at ([xshift=5pt,yshift=-3pt]g3.north west)
-        {(c) Stage 3: Validation-Calibrated 4D Confidence (M9)};
-
-  \node[draw=crimsonstroke, fill=crimsonfill, dashed, rounded corners=4pt, line width=0.9pt,
-        fit=(s4a)(o1)(o2)(o3)(o4), inner xsep=6pt, inner ysep=13pt, yshift=6pt] (g4) {};
-  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=crimsontext] at ([xshift=5pt,yshift=-3pt]g4.north west)
-        {(d) Stage 4: Image-Blind Four-Way Decision Issuance (M8)};
-\end{scope}
-
-% ================= CLEAN INTER-STAGE ARROWS =================
-\draw[arr] (g1.east) -- node[lbl] {$w_i$} (g2.west);
-\draw[arr] (g2.south) |- (4.7,-3.48) -| node[lbl, pos=0.0] {logged \& graded fused conclusion} (g3.north);
-\draw[arr] (g3.east) -- node[lbl] {EV IDs} (g4.west);
-
-\end{tikzpicture}%
-}
-\caption{Four-stage mathematical workflow from validated ledger records (a) through fusion (b), calibrated confidence (c), and four-way decisioning (d).}
+\includegraphics[width=0.95\textwidth]{figures/FIG0028_v1.pdf}
+\caption{Four-stage mathematical workflow from validated ledger records (Stage 1) through reliability-weighted evidence fusion (Stage 2), validation-calibrated four-dimensional confidence estimation (Stage 3), and image-blind four-way decision issuance (Stage 4).}
 \label{fig:fusion}
-\end{figure*}
+\end{figure}
 
-In Figure~\ref{fig:fusion}(a) and Figure~\ref{fig:fusion}(b) (M6--M7), each validated collector item $i$ is mapped from its discrete M6 reliability grade (\texttt{high}, \texttt{medium}, \texttt{low}, \texttt{unusable}) to a deterministic reliability weight $w_i \in \{1.0, 0.6, 0.3, 0.0\}$. Under the active interpretable \texttt{rule\_based} fusion strategy (with \texttt{weighted} and \texttt{bayesian} strategies reserved under the \texttt{FusionStrategy} contract), only calibrated directional specialists cast class-polarity votes, whereas the nine contextual M3 collectors provide reliability-graded corroborating context without fabricating directional votes. For $K$ usable directional specialists ($w_k > 0$), each specialist $k$ with fake-class probability $p_k$ and validation-frozen operating threshold $t_k$ (for the baseline ResNet-50, $t_1 = 0.3951$) yields polarity sign $s_k = +1$ if $p_k \ge t_k$ and $s_k = -1$ if $p_k < t_k$. The normalized directional polarity balance $B \in [-1, 1]$ is computed as:
+In Stage 1 and Stage 2 of Figure~\ref{fig:fusion} (M6--M7), each validated collector item $i$ is mapped from its discrete M6 reliability grade (\texttt{high}, \texttt{medium}, \texttt{low}, \texttt{unusable}) to a deterministic reliability weight $w_i \in \{1.0, 0.6, 0.3, 0.0\}$. Under the active interpretable \texttt{rule\_based} fusion strategy (with \texttt{weighted} and \texttt{bayesian} strategies reserved under the \texttt{FusionStrategy} contract), only calibrated directional specialists cast class-polarity votes, whereas the nine contextual M3 collectors provide reliability-graded corroborating context without fabricating directional votes. For $K$ usable directional specialists ($w_k > 0$), each specialist $k$ with fake-class probability $p_k$ and validation-frozen operating threshold $t_k$ (for the baseline ResNet-50, $t_1 = 0.3951$) yields polarity sign $s_k = +1$ if $p_k \ge t_k$ and $s_k = -1$ if $p_k < t_k$. The normalized directional polarity balance $B \in [-1, 1]$ is computed as:
 \begin{equation}
   B = \frac{\sum_{k=1}^{K} s_k \, w_k}{\sum_{k=1}^{K} w_k}.
   \label{eq:balance}
 \end{equation}
 In Eq.~\eqref{eq:balance}, $K$ denotes the count of directional specialist items with positive reliability weight ($w_k > 0$), $s_k \in \{-1, +1\}$ denotes the thresholded directional polarity of specialist $k$, and $w_k \in \{0.3, 0.6, 1.0\}$ is the M6 reliability weight assigned to specialist $k$. When $K = 0$, no division is performed and M7 emits a \texttt{fused\_conclusion} lean of \texttt{no\_directional\_evidence}. When $K \ge 1$ and opposing specialists yield $|B| < 0.5$, M7 emits \texttt{contested}; otherwise, $B \ge 0.5$ yields \texttt{positive\_class} and $B \le -0.5$ yields \texttt{negative\_class}. Importantly, the fused conclusion record contains zero verdict labels (\textit{Real} or \textit{Fake}) and is itself logged in M5 and validated by M6.
 
-In Figure~\ref{fig:fusion}(c) (M9), to prevent raw neural softmax scores from masquerading as calibrated forensic certainty \cite{Jin_2025}, M9 computes four distinct confidence dimensions. First, validation-calibrated prediction confidence $C_{\text{pred}} \in [0, 1]$ maps raw specialist output onto empirical validation accuracy:
+In Stage 3 of Figure~\ref{fig:fusion} (M9), to prevent raw neural softmax scores from masquerading as calibrated forensic certainty as cautioned by Jin et al.\ \cite{Jin_2025}, M9 computes four distinct confidence dimensions. First, validation-calibrated prediction confidence $C_{\text{pred}} \in [0, 1]$ maps raw specialist output onto empirical validation accuracy:
 \begin{equation}
-  C_{\text{pred}} = w_{\text{det}} \cdot A_{\text{val}}(r), \quad \text{where } r = \begin{cases} p & \text{if } p \ge t, \\ 1 - p & \text{if } p < t. \end{cases}
+  C_{\text{pred}} = w_{\text{det}} \cdot A_{\text{val}}(r), \qquad r = \begin{cases} p & \text{if } p \ge t, \\ 1 - p & \text{if } p < t. \end{cases}
   \label{eq:cpred}
 \end{equation}
 In Eq.~\eqref{eq:cpred}, $p \in [0, 1]$ is the raw fake-class probability emitted by M4, $t \in (0, 1)$ is the frozen validation threshold ($t = 0.3951$), $r \in [0, 1]$ is the directional raw confidence aligned with the predicted side of $t$, $A_{\text{val}}(r) \in [0, 1]$ is the empirical accuracy looked up from the corresponding 15-bin validation reliability table, and $w_{\text{det}} \in \{0.3, 0.6, 1.0\}$ is the M6 reliability weight of the usable detector item (if no usable detector item exists, $C_{\text{pred}}$ is recorded as \texttt{null}). For instance, a raw baseline output of $p = 0.99$ with \texttt{high} reliability ($w_{\text{det}} = 1.0$) maps to $C_{\text{pred}} = 0.9717$ rather than $0.99$.
@@ -505,7 +405,7 @@ Fourth, base composite confidence $C_{\text{base}} \in [0, 1]$ and conservative 
   \label{eq:cbase}
 \end{equation}
 \begin{equation}
-  C_{\text{dec}} = \gamma_{\text{src}} \cdot \gamma_{\text{lean}} \cdot \tilde{C}, \quad
+  C_{\text{dec}} = \gamma_{\text{src}} \cdot \gamma_{\text{lean}} \cdot \tilde{C}, \qquad
   \tilde{C} = \begin{cases}
     \min(C_{\text{base}},\, C_{\text{ev}},\, C_{\text{sys}}) & \text{if } C_{\text{ev}} \le 0.50 \lor C_{\text{sys}} \le 0.50 \lor N_{\text{ctx}} = 0, \\
     C_{\text{base}} & \text{otherwise}.
@@ -514,208 +414,268 @@ Fourth, base composite confidence $C_{\text{base}} \in [0, 1]$ and conservative 
 \end{equation}
 In Eqs.~\eqref{eq:cbase} and \eqref{eq:cdec}, the convex weights $(0.5, 0.3, 0.2)$ prioritize calibrated specialist accuracy while reserving half of total weight for evidentiary reliability and pipeline health; $N_{\text{ctx}}$ denotes the count of usable non-detector contextual collectors (M3); $\tilde{C}$ enforces a strict safety ceiling at $\min(C_{\text{ev}}, C_{\text{sys}})$ whenever supporting evidence or execution health falls at or below $0.50$ (or when zero contextual collectors are usable); $\gamma_{\text{src}} \in \{0.85, 1.0\}$ applies a $0.85$ single-source discount when directional polarity rests on a single specialist ($K = 1$, otherwise $1.0$); and $\gamma_{\text{lean}} \in \{0.50, 1.0\}$ applies a $0.50$ contested-evidence discount when the fused lean is \texttt{contested} (otherwise $1.0$).
 
-In Figure~\ref{fig:fusion}(d) (M8), reading exclusively the validated \texttt{fused\_conclusion} and \texttt{confidence} \texttt{EV} identifiers, the image-blind Decision Engine issues exactly one of four forensic outcomes: \textit{Unknown} if the lean is \texttt{no\_directional\_evidence} or $C_{\text{dec}}$ is \texttt{null}; \textit{Inconclusive} if the lean is \texttt{contested}, $\delta_{\text{conf}} = 1$, or $C_{\text{dec}} < 0.50$; \textit{Fake} if the lean is \texttt{positive\_class}, $\delta_{\text{conf}} = 0$, and $C_{\text{dec}} \ge 0.50$; and \textit{Real} if the lean is \texttt{negative\_class}, $\delta_{\text{conf}} = 0$, and $C_{\text{dec}} \ge 0.50$.
+In Stage 4 of Figure~\ref{fig:fusion} (M8), reading exclusively the validated \texttt{fused\_conclusion} and \texttt{confidence} \texttt{EV} identifiers, the image-blind Decision Engine issues exactly one of four forensic outcomes: \textit{Unknown} if the lean is \texttt{no\_directional\_evidence} or $C_{\text{dec}}$ is \texttt{null}; \textit{Inconclusive} if the lean is \texttt{contested}, $\delta_{\text{conf}} = 1$, or $C_{\text{dec}} < 0.50$; \textit{Fake} if the lean is \texttt{positive\_class}, $\delta_{\text{conf}} = 0$, and $C_{\text{dec}} \ge 0.50$; and \textit{Real} if the lean is \texttt{negative\_class}, $\delta_{\text{conf}} = 0$, and $C_{\text{dec}} \ge 0.50$.
 
+\FloatBarrier
 \subsection{Data-Only Explainability, Anti-Hallucination Reasoning, and Delivery}
 \label{subsec:explain}
 
-Downstream transparency is enforced by M10, M11, and M12. Explainability module M10 emits structured JSON (\texttt{explanation.json}) across Grad-CAM, attention maps, saliency, and integrated gradients (reserving SHAP, LIME, and counterfactual slots), explicitly marking uncomputed visual tensors as \texttt{"no\_data"} (\texttt{data: null}) rather than fabricating synthetic heatmaps \cite{Altamimi_2026}. Grounded Reasoning module M11 generates human-readable case narratives (\texttt{reasoning.json}) strictly from validated ledger entries and runs a programmatic \texttt{verify\_sentence()} check confirming that every sentence cites valid \texttt{EV} identifiers whose exact numeric values match the ledger; any ungrounded statement immediately raises a structured M16 error. Report Generator M12 compiles deterministic JSON, Markdown, and HTML forensic reports stamped with model, dataset, threshold, and Git commit provenance. For interactive investigative workflows, M13 wraps the forensic pipeline behind a thread-safe Django REST Framework API exposing ten canonical endpoints with zero duplicated decision logic, and M14 provides an accessible React interface displaying live stage progression, four-way verdicts, all four confidence dimensions, and explicit evidentiary limitations (Supplementary Material S3).
+Downstream transparency is enforced by M10, M11, and M12. Explainability module M10 emits structured JSON (\texttt{explanation.json}) across Grad-CAM, attention maps, saliency, and integrated gradients (reserving SHAP, LIME, and counterfactual slots), explicitly marking uncomputed visual tensors as \texttt{"no\_data"} (\texttt{data: null}) rather than fabricating synthetic heatmaps as warned by Altamimi et al.\ \cite{Altamimi_2026}. Grounded Reasoning module M11 generates human-readable case narratives (\texttt{reasoning.json}) strictly from validated ledger entries and runs a programmatic \texttt{verify\_sentence()} check confirming that every sentence cites valid \texttt{EV} identifiers whose exact numeric values match the ledger; any ungrounded statement immediately raises a structured M16 error. Report Generator M12 compiles deterministic JSON, Markdown, and HTML forensic reports stamped with model, dataset, threshold, and Git commit provenance. For interactive investigative workflows, M13 wraps the forensic pipeline behind a thread-safe Django REST Framework API exposing ten canonical endpoints with zero duplicated decision logic, and M14 provides an accessible React interface displaying live stage progression, four-way verdicts, all four confidence dimensions, and explicit evidentiary limitations (Supplementary Material S3).
 
 \section{Experimental Setup}
 \label{sec:setup}
 
-All model training and perturbation evaluations were executed on NVIDIA Tesla T4 GPUs under a locked software environment (Python 3.12, PyTorch 2.10.0+cu128, and FastAI 2.8.7) governed by immutable YAML experiment configurations and SHA-256-verified atomic checkpoints (Supplementary Material S3). For the primary baseline ResNet-50, an ImageNet-1k pretrained ResNet-50 architecture was trained on the ArtiFact grouped random split ($34{,}993$ training, $7{,}502$ validation, and $7{,}505$ test images at $224\times 224$ pixels) using cross-entropy loss, the Adam optimizer with decoupled weight decay $0.01$, FP16 mixed precision, batch size 64, and FastAI's two-stage transfer schedule comprising 1 frozen-head epoch followed by 10 unfrozen one-cycle epochs (base learning rate $3.3113\times 10^{-4}$, early-stopping patience 3 on validation loss). Train-only geometric and photometric augmentations included horizontal flipping, rotation up to 10 degrees, zoom up to $1.05$, and brightness/contrast jitter up to $0.10$. Following strict validation-only threshold selection, the primary operating threshold maximizing validation balanced accuracy was frozen at $t = 0.3951$ (exact $0.395057$), supplemented by validation-selected screening ($t = 0.089$, targeting validation $\text{FNR} \le 0.05$) and flag-for-review ($t = 0.629$, targeting validation $\text{FPR} \le 0.05$) reference points.
+All model training and perturbation evaluations were executed on NVIDIA Tesla T4 GPUs under a locked software environment (Python 3.12, PyTorch 2.10.0+cu128, and FastAI 2.8.7) governed by immutable YAML experiment configurations and SHA-256-verified atomic checkpoints (Supplementary Material S3). For the primary baseline ResNet-50, an ImageNet-1k pretrained ResNet-50 architecture was trained on the ArtiFact \cite{Rahman_2023} grouped random split ($34{,}993$ training, $7{,}502$ validation, and $7{,}505$ test images at $224\times 224$ pixels) using cross-entropy loss, the Adam optimizer with decoupled weight decay $0.01$, FP16 mixed precision, batch size 64, and FastAI's two-stage transfer schedule comprising 1 frozen-head epoch followed by 10 unfrozen one-cycle epochs (base learning rate $3.3113\times 10^{-4}$, early-stopping patience 3 on validation loss). Train-only geometric and photometric augmentations included horizontal flipping, rotation up to 10 degrees, zoom up to $1.05$, and brightness/contrast jitter up to $0.10$. Following strict validation-only threshold selection, the primary operating threshold maximizing validation balanced accuracy was frozen at $t = 0.3951$ (exact $0.395057$), supplemented by validation-selected screening ($t = 0.089$, targeting validation $\text{FNR} \le 0.05$) and flag-for-review ($t = 0.629$, targeting validation $\text{FPR} \le 0.05$) reference points.
 
-To isolate pure unseen-generator failure from cross-dataset acquisition shifts, a controlled leave-one-generator-out (LOGO) experiment trained an identical ResNet-50 configuration on the ArtiFact LOGO partition, where all Stable Diffusion images were excluded from training ($40{,}873$ images across 12 seen generators plus real faces) and validation ($7{,}204$ images), and evaluated recall both on all $1{,}923$ held-out Stable Diffusion images and in a paired comparison against the baseline ResNet-50 on the exact 299 Stable Diffusion images common to both test sets. Furthermore, four controlled one-factor ablations were trained on the grouped random split by mutating exactly one factor of the baseline per run: the Seed-43 Replicate changed the random seed from 42 to 43 to measure run-to-run repeatability; the No-Augmentation Ablation disabled training data augmentation; the No-Pretraining Ablation disabled ImageNet-1k pretraining under the fixed 11-epoch training budget; and the Reduced-Resolution Ablation reduced spatial input resolution from $224\times 224$ to $160\times 160$ pixels. To test whether compound-scaled convolutional or self-attention backbones resolve cross-domain brittleness under identical grouped-split ($224\times 224$, seed 42, 1 frozen + 10 unfrozen epochs, Adam weight decay $0.01$, validation-only threshold freezing) fairness invariants, two additional architectures were trained on Tesla T4 GPUs: an ImageNet-1k pretrained EfficientNet-B4 (base learning rate $3.0\times 10^{-4}$, frozen threshold $t_3 = 0.5161$) and an ImageNet-21k-ft-1k pretrained Vision Transformer ViT-B/16 (base learning rate $2.0\times 10^{-4}$, frozen threshold $t_4 = 0.4906$).
+To isolate pure unseen-generator failure from cross-dataset acquisition shifts, a controlled leave-one-generator-out (LOGO) experiment trained an identical ResNet-50 configuration on the ArtiFact LOGO partition \cite{Rahman_2023}, where all Stable Diffusion images were excluded from training ($40{,}873$ images across 12 seen generators plus real faces) and validation ($7{,}204$ images), and evaluated recall both on all $1{,}923$ held-out Stable Diffusion images and in a paired comparison against the baseline ResNet-50 on the exact 299 Stable Diffusion images common to both test sets. Furthermore, four controlled one-factor ablations were trained on the grouped random split by mutating exactly one factor of the baseline per run: the Seed-43 Replicate changed the random seed from 42 to 43 to measure run-to-run repeatability; the No-Augmentation Ablation disabled training data augmentation; the No-Pretraining Ablation disabled ImageNet-1k pretraining under the fixed 11-epoch training budget; and the Reduced-Resolution Ablation reduced spatial input resolution from $224\times 224$ to $160\times 160$ pixels. To test whether compound-scaled convolutional or self-attention backbones resolve cross-domain brittleness under identical grouped-split ($224\times 224$, seed 42, 1 frozen + 10 unfrozen epochs, Adam weight decay $0.01$, validation-only threshold freezing) fairness invariants, two additional architectures were trained on Tesla T4 GPUs: an ImageNet-1k pretrained EfficientNet-B4 (base learning rate $3.0\times 10^{-4}$, frozen threshold $t_3 = 0.5161$) and an ImageNet-21k-ft-1k pretrained Vision Transformer ViT-B/16 (base learning rate $2.0\times 10^{-4}$, frozen threshold $t_4 = 0.4906$).
 
-Comprehensive stress testing evaluated each trained specialist at its frozen ArtiFact validation threshold without target-domain retuning across five axes: 15-bin probability calibration (ECE, MCE, and Brier score), per-generator FNR and per-real-source FPR with 95\% Wilson confidence intervals, 53 synthetic image degradations spanning 15 perturbation families across all $7{,}505$ test images, and zero-shot cross-dataset evaluation ($46{,}369$ total test images per backbone) on DiFF ($7{,}364$ stratified official test images; $51{,}452$ full processed pool audited), 140k Real and Fake Faces ($20{,}000$ held-out validation images), Synthbuster ($1{,}500$ stratified test images), and FairFace ($10{,}000$ stratified demographic portraits). Paired statistical comparisons on the $7{,}505$ grouped test predictions used $10{,}000$ percentile bootstrap resamples (seed 49) for ROC-AUC differences (reporting 95\% confidence intervals for the Seed-43 Replicate and cross-backbone comparators alongside Bonferroni-adjusted 98.3\% intervals across the three factor ablations) and exact two-sided McNemar tests on binary decisions. Because each ablation and comparator used a single random seed (yielding $n = 2 < 6$ baseline seeds, below the minimum sample size for a two-sided Wilcoxon signed-rank test at $\alpha = 0.05$), all comparisons report saved-run differences with no cross-seed superiority claim. Finally, whole-platform verification tested the complete eighteen-module AI Forensic Analyst across 16 deterministic fault-injection scenarios and a $2{,}700$-case nine-track governance benchmark comparing single-specialist ($K = 1$) and cross-paradigm multi-specialist ($K = 3$: ResNet-50, EfficientNet-B4, and ViT-B/16) fusion, reinforced by 85 automated unit, API, and frontend tests plus six live User Acceptance Tests.
+Comprehensive stress testing evaluated each trained specialist at its frozen ArtiFact validation threshold without target-domain retuning across five axes: 15-bin probability calibration (ECE, MCE, and Brier score), per-generator FNR and per-real-source FPR with 95\% Wilson confidence intervals, 53 synthetic image degradations spanning 15 perturbation families across all $7{,}505$ test images, and zero-shot cross-dataset evaluation ($46{,}369$ total test images per backbone) on DiFF \cite{Cheng_2024} ($7{,}364$ stratified official test images; $51{,}452$ full processed pool audited), 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019} ($20{,}000$ held-out validation images), Synthbuster \cite{Bammey_2024} ($1{,}500$ stratified test images), and FairFace \cite{Karkkainen_2021} ($10{,}000$ stratified demographic portraits). Paired statistical comparisons on the $7{,}505$ grouped test predictions used $10{,}000$ percentile bootstrap resamples (seed 49) for ROC-AUC differences (reporting 95\% confidence intervals for the Seed-43 Replicate and cross-backbone comparators alongside Bonferroni-adjusted 98.3\% intervals across the three factor ablations) and exact two-sided McNemar tests on binary decisions. Because each ablation and comparator used a single random seed (yielding $n = 2 < 6$ baseline seeds, below the minimum sample size for a two-sided Wilcoxon signed-rank test at $\alpha = 0.05$), all comparisons report saved-run differences with no cross-seed superiority claim. Finally, whole-platform verification tested the complete eighteen-module AI Forensic Analyst across 16 deterministic fault-injection scenarios and a $2{,}700$-case nine-track governance benchmark comparing single-specialist ($K = 1$) and cross-paradigm multi-specialist ($K = 3$: ResNet-50, EfficientNet-B4, and ViT-B/16) fusion, reinforced by 85 automated unit, API, and frontend tests plus six live User Acceptance Tests.
 
 \section{Results and Discussion}
 \label{sec:results}
 
-To provide a unified view of how empirical neural fragility motivates and validates our system architecture, we first summarize the quantitative outcomes across all experimental and verification tracks in Table~\ref{tab:master_results} before examining each evaluation dimension in detail in Subsections~\ref{subsec:indist} through \ref{subsec:synthesis}.
+To provide a readable, structured overview of how empirical neural fragility motivates and validates our system architecture without cramping heterogeneous metrics into a single dense matrix, we organize our high-level experimental outcomes into three thematic summary tables (Tables~\ref{tab:summary_indist}--\ref{tab:summary_platform}) before examining each evaluation dimension in detail in Subsections~\ref{subsec:indist} through \ref{subsec:synthesis}. First, Table~\ref{tab:summary_indist} summarizes in-distribution discrimination, subgroup error heterogeneity, and 53-condition perturbation stress testing on the ArtiFact benchmark \cite{Rahman_2023}.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
-\caption{Summary of empirical outcomes across all baseline, stress-testing, ablation, multi-backbone, and platform verification tracks.}
-\label{tab:master_results}
-\scriptsize
-\setlength{\tabcolsep}{4.5pt}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l l r l l l@{}}
+\caption{Summary of in-distribution discrimination, subgroup heterogeneity, and perturbation stress-testing outcomes on ArtiFact.}
+\label{tab:summary_indist}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.18in} P{1.12in} Y Y Y@{}}
 \toprule
-\textbf{Evaluation Track} & \textbf{Dataset / Scope} & \textbf{Sample Size} & \textbf{Primary Quantitative Outcome} & \textbf{Secondary / Error Metrics} & \textbf{Forensic Implication} \\
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Discrimination Outcome} & \textbf{Error \& Calibration Profile} & \textbf{Forensic Implication} \\
 \midrule
-In-Distribution Baseline & ArtiFact grouped test & 7,505 & ROC-AUC 0.9261, PR-AUC 0.9348, Bal.\ Acc.\ 0.8483 & MCC 0.6978, FNR 18.29\%, FPR 12.05\%, ECE 0.0525 & Strong aggregate score masks subgroup \& bin errors \\
-Subgroup Heterogeneity & ArtiFact seen gens \& reals & 7,505 & 0.0\% FNR on StarGAN/CIPS vs.\ 43.7\% StyleGAN3 & Projected GAN 42.1\% FNR; MetFaces 36.7\% FPR & High-realism GANs \& artistic reals break cutoff \\
-Perturbation Stress & 53 conditions (15 families) & $7{,}505\times 53$ & Photometric shifts cost $<0.10$ Bal.\ Acc. & Blur, noise, downscale \& JPEG-10 push Bal.\ Acc.\ $\approx 0.50$ & Fine-detail loss drives authentic $\text{FPR}\rightarrow 1.0$ \\
-Cross-Dataset Shift & 4 external corpora & 38,864+ & 48.1\% unseen-gen FNR (50.2\% on DiFF) & Authentic FPR: 30.4\% FFHQ, 76.7\% RAISE, 82.6\% FairFace & Severe false accusations on external real faces \\
-Controlled Unseen Holdout & ArtiFact LOGO (SD held out) & 1,923 / 299 & Seen-gen recall 83.3\% vs.\ held-out SD 15.2\% & Paired 299-image SD recall drops $96.3\% \rightarrow 13.7\%$ & Pure generator shift collapses recall \\
-Controlled Ablations & ArtiFact grouped test (paired) & 7,505 & Seed floor $+0.0011$ AUC ($p=0.964$, $\kappa=0.8662$) & No-pretrain $-0.2243$, 160\,px $-0.0376$, no-aug $-0.0336$ AUC & Pretraining, 224\,px detail, and aug essential \\
-Multi-Backbone Comparators & 5 corpora across 3 backbones & $46{,}369\times 3$ & ViT-B/16 hits 0.9750 ID AUC (0.9893 on 140k) & ViT misses 64.0\% DiFF, 82.1\% Synth., 62.5\% FairFace FPR & Backbone scaling alone cannot cure OOD failure \\
-Whole-Platform Audit & 16 faults + 2,700 cases ($K=1,3$) & 2,716 & 16/16 faults passed; $K=3$ cuts clean error to 3.0\% & Cuts 140k error to 1.3\%, Synth.\ 3.0\%, FairFace 22.3\%, JPEG 100\% & Cross-paradigm fusion \& 4D caps stop errors \\
+In-Distribution Baseline & ArtiFact test ($7{,}505$) & ROC-AUC $0.9261$, PR-AUC $0.9348$, Bal.\ Acc.\ $0.8483$, MCC $0.6978$ & FNR $18.29\%$, FPR $12.05\%$, ECE $0.0525$, MCE $0.1544$ & Strong aggregate AUC masks intermediate-bin and subgroup errors \\
+Subgroup Heterogeneity & 13 seen gens + 3 reals ($7{,}505$) & $0.0\%$ FNR on StarGAN/CIPS vs.\ $43.7\%$ FNR on StyleGAN3 & Projected GAN $42.1\%$ FNR; MetFaces paintings $36.7\%$ FPR & High-realism GANs and artistic reals break a single global cutoff \\
+Perturbation Stress & 53 conditions ($7{,}505\times 53$) & Mild photometric shifts reduce Bal.\ Acc.\ by $<0.10$ ($\text{AUC}\approx 0.90$) & Blur, noise, $0.25\times$ downscale, and JPEG-10 push Bal.\ Acc.\ $\approx 0.50$ & Fine-detail loss shifts authentic logits upward ($\text{FPR}\rightarrow 1.0$) \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
-As Table~\ref{tab:master_results} demonstrates, even scaling from a convolutional ResNet-50 ($0.9261$ ROC-AUC) to a Vision Transformer ($0.9750$ ROC-AUC, $0.0211$ ECE) leaves standalone classifiers vulnerable to severe unseen-diffusion misses and external demographic false alarms, directly validating the multi-specialist fusion and abstention architecture enforced by M1--M18.
+Next, Table~\ref{tab:summary_ood} summarizes out-of-distribution generalization across external corpora, controlled leave-one-generator-out Stable Diffusion holdout, and paired one-factor training ablations.
 
+\begin{table}[!htb]
+\centering
+\caption{Summary of cross-dataset generalization, controlled unseen-generator holdout, and one-factor ablation outcomes.}
+\label{tab:summary_ood}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.18in} P{1.12in} Y Y Y@{}}
+\toprule
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Quantitative Outcome} & \textbf{Secondary / Paired Error Metrics} & \textbf{Forensic Implication} \\
+\midrule
+Cross-Dataset Shift & 4 external corpora ($38{,}864+$) & $48.1\%$ overall unseen-generator FNR ($50.2\%$ on DiFF diffusion) & Authentic FPR: $30.4\%$ FFHQ, $76.7\%$ RAISE, $82.6\%$ FairFace & Standalone CNNs issue severe false accusations on external real faces \\
+Controlled Unseen Holdout & ArtiFact LOGO ($1{,}923$ / $299$) & Seen-generator recall $83.3\%$ vs.\ held-out Stable Diffusion $15.2\%$ & Paired 299-image SD recall plunges from $96.3\%$ to $13.7\%$ & Pure generator shift collapses recall even without camera domain shift \\
+Controlled Ablations & ArtiFact paired test ($7{,}505$) & Seed-43 noise floor $+0.0011$ AUC ($p=0.964$, $\kappa=0.8662$) & No-pretrain $-0.2243$, 160\,px $-0.0376$, no-aug $-0.0336$ AUC & Pretraining, $224\times 224$ detail, and augmentation are all essential \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Finally, Table~\ref{tab:summary_platform} summarizes multi-backbone cross-paradigm scaling alongside end-to-end fault injection and 2,700-case governance verification across the eighteen-module AI Forensic Analyst.
+
+\begin{table}[!htb]
+\centering
+\caption{Summary of multi-backbone cross-paradigm scaling and whole-platform M1--M18 forensic governance outcomes.}
+\label{tab:summary_platform}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.18in} P{1.12in} Y Y Y@{}}
+\toprule
+\textbf{Evaluation Track} & \textbf{Scope ($n$)} & \textbf{Primary Quantitative Outcome} & \textbf{Residual Error / Abstention Profile} & \textbf{Forensic Implication} \\
+\midrule
+Multi-Backbone Comparators & 5 corpora $\times$ 3 models ($46{,}369\times 3$) & ViT-B/16 reaches $0.9750$ ID AUC, $0.9153$ Bal.\ Acc., $0.0211$ ECE ($0.9893$ AUC on 140k) & ViT-B/16 still misses $64.0\%$ DiFF, $82.1\%$ Synthbuster; $62.5\%$ FairFace FPR & Backbone scaling alone cannot cure silent cross-paradigm OOD failure \\
+Deterministic Fault Audit & 16 M1--M18 fault scenarios ($16$) & $16/16$ scenario passes; $135$ ledger-verified sentences; $60.02$\,ms latency & $0$ ungrounded claims; $0$ silent failures; $p=0.99$ capped at $C_{\text{dec}}=0.3333$ & Enforces strict trust boundaries and anti-hallucination verification \\
+Multi-Specialist Governance & 9 clean, degraded \& OOD tracks ($2{,}700$) & $K=3$ fusion cuts wrong verdicts to $3.0\%$ ArtiFact, $1.3\%$ 140k, $3.0\%$ Synthbuster & Cuts FairFace wrong verdicts to $22.3\%$, DiFF to $33.3\%$; JPEG-10 \& noise cut $100\%$ & Cross-paradigm consensus and 4D caps convert errors into safe abstention \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Together, Tables~\ref{tab:summary_indist}--\ref{tab:summary_platform} demonstrate that even scaling from a convolutional ResNet-50 ($0.9261$ ROC-AUC) to a Vision Transformer ($0.9750$ ROC-AUC, $0.0211$ ECE) leaves standalone classifiers vulnerable to severe unseen-diffusion misses and external demographic false alarms, directly validating the multi-specialist fusion and abstention architecture enforced by M1--M18.
+
+\FloatBarrier
 \subsection{In-Distribution Discrimination, Calibration, and Subgroup Failure Profile}
 \label{subsec:indist}
 
-On the held-out ArtiFact test partition ($n = 7{,}505$: $3{,}779$ synthetic and $3{,}726$ authentic faces), the baseline ResNet-50 achieves ROC-AUC $0.9261$, area under the precision-recall curve (PR-AUC) $0.9348$, balanced accuracy $0.8483$, Matthews correlation coefficient (MCC) $0.6978$, Brier score $0.1131$, ECE $0.0525$, and maximum calibration error (MCE) $0.1544$. At the validation-frozen threshold $t = 0.3951$, the classifier misses 691 synthetic faces ($\text{FNR} = 18.29\%$) and falsely flags 449 authentic faces ($\text{FPR} = 12.05\%$). Figure~\ref{fig:calibration} illustrates the 15-bin calibration profile on this test split.
+On the held-out ArtiFact test partition \cite{Rahman_2023} ($n = 7{,}505$: $3{,}779$ synthetic and $3{,}726$ authentic faces), the baseline ResNet-50 achieves ROC-AUC $0.9261$, area under the precision-recall curve (PR-AUC) $0.9348$, balanced accuracy $0.8483$, Matthews correlation coefficient (MCC) $0.6978$, Brier score $0.1131$, ECE $0.0525$, and maximum calibration error (MCE) $0.1544$. At the validation-frozen threshold $t = 0.3951$, the classifier misses 691 synthetic faces ($\text{FNR} = 18.29\%$) and falsely flags 449 authentic faces ($\text{FPR} = 12.05\%$). Figure~\ref{fig:calibration_curve} presents the 15-bin calibration reliability curve on this held-out test split.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/FIG0011_v1.pdf}
-  \caption{Calibration reliability curve (a) and bin sample count histogram (b) on the ArtiFact test split.}
-  \label{fig:calibration}
+  \includegraphics[width=0.47\textwidth]{figures/FIG0011a_v1.pdf}
+  \caption{Calibration reliability curve of the baseline ResNet-50 across 15 predicted probability bins on the ArtiFact test split ($n=7{,}505$).}
+  \label{fig:calibration_curve}
 \end{figure}
 
-Examining Figure~\ref{fig:calibration}(a) alongside the bimodal probability histogram in Figure~\ref{fig:calibration}(b) reveals an important forensic nuance: although overall ECE ($0.0525$) is low because most predictions concentrate in the extreme $0.0$ and $1.0$ bins (Figure~\ref{fig:calibration}(b)), intermediate bins exhibit substantial miscalibration ($\text{MCE} = 0.1544$), where observed fake proportions diverge noticeably from raw predicted probabilities. This empirical discrepancy directly justifies M9, which replaces raw $p$ with empirical validation-bin lookup $A_{\text{val}}(r)$ before computing decision confidence. Even more revealing is the subgroup error decomposition across individual seen generators and authentic sources shown in Figure~\ref{fig:subgroups}.
+While Figure~\ref{fig:calibration_curve} shows close alignment near the extreme probability endpoints, intermediate confidence bins deviate noticeably above the diagonal ($\text{MCE} = 0.1544$). To explain why aggregate ECE ($0.0525$) remains numerically small despite intermediate-bin miscalibration, Figure~\ref{fig:calibration_hist} plots the corresponding sample count distribution across all 15 predicted fake-probability bins on a logarithmic scale.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.86\textwidth]{figures/FIG0015_v1.pdf}
-  \caption{In-distribution false negative rates by synthetic generator and false positive rates by authentic source with 95\% Wilson intervals.}
+  \includegraphics[width=0.47\textwidth]{figures/FIG0011b_v1.pdf}
+  \caption{Sample count histogram per predicted fake-probability bin on the ArtiFact test split ($n=7{,}505$, logarithmic scale).}
+  \label{fig:calibration_hist}
+\end{figure}
+
+Comparing Figure~\ref{fig:calibration_curve} with the strongly bimodal sample concentration in Figure~\ref{fig:calibration_hist} reveals an important forensic nuance: overall ECE is dominated by high-volume bins near $0.0$ and $1.0$, whereas ambiguous samples falling in intermediate probability bins exhibit substantial miscalibration between raw softmax values and empirical fake proportions. This discrepancy directly justifies M9, which replaces raw $p$ with empirical validation-bin lookup $A_{\text{val}}(r)$ before computing decision confidence. Even more revealing is the subgroup error decomposition across individual seen generators and authentic sources shown in Figure~\ref{fig:subgroups}.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.58\textwidth]{figures/FIG0015_v1.pdf}
+  \caption{In-distribution false negative rates by synthetic generator and false positive rates by authentic source with 95\% Wilson confidence intervals on the ArtiFact test split.}
   \label{fig:subgroups}
-\end{figure*}
+\end{figure}
 
-As Figure~\ref{fig:subgroups} demonstrates, an aggregate $18.29\%$ FNR conceals extreme intra-dataset heterogeneity. Legacy and lower-fidelity generators such as StarGAN and CIPS incur $0.0\%$ FNR, whereas modern alias-free and perceptual GANs suffer severe miss rates even though their generator families were present during training: $43.7\%$ FNR on StyleGAN3, $42.1\%$ on Projected GAN, $38.3\%$ on StyleGAN2, and $38.2\%$ on Mask-Aware Transformer (MAT). Simultaneously, authentic portraits from CelebA-HQ ($7.0\%$ FPR) and FFHQ ($14.6\%$ FPR) incur moderate error rates, whereas scanned artistic portraits from MetFaces trigger a $36.7\%$ FPR because non-photographic brush and scan textures deviate from studio camera statistics \cite{Wu_2026}.
+As Figure~\ref{fig:subgroups} demonstrates, an aggregate $18.29\%$ FNR conceals extreme intra-dataset heterogeneity. Legacy and lower-fidelity generators such as StarGAN and CIPS incur $0.0\%$ FNR, whereas modern alias-free and perceptual GANs suffer severe miss rates even though their generator families were present during training: $43.7\%$ FNR on StyleGAN3, $42.1\%$ on Projected GAN, $38.3\%$ on StyleGAN2, and $38.2\%$ on Mask-Aware Transformer (MAT). Simultaneously, authentic portraits from CelebA-HQ ($7.0\%$ FPR) and FFHQ ($14.6\%$ FPR) incur moderate error rates, whereas scanned artistic portraits from MetFaces trigger a $36.7\%$ FPR because non-photographic brush and scan textures deviate from studio camera statistics, consistent with the domain-contrast findings of Wu et al.\ \cite{Wu_2026}.
 
+\FloatBarrier
 \subsection{Perturbation Robustness Across Fifty-Three Image Degradations}
 \label{subsec:robustness}
 
-In operational investigations, facial images rarely arrive as uncompressed studio crops; they routinely undergo resizing, filtering, and lossy re-encoding across messaging and social platforms \cite{Guo_2024}. Figure~\ref{fig:robustness} plots balanced accuracy and ROC-AUC trajectories across all 53 synthetic degradation conditions spanning 15 perturbation families ($n = 7{,}505$ test images per condition).
+In operational investigations, facial images rarely arrive as uncompressed studio crops; as Guo et al.\ \cite{Guo_2024} noted, uploaded media routinely undergo resizing, filtering, and lossy re-encoding across messaging and social platforms. To preserve legibility across all 53 synthetic degradation conditions spanning 15 perturbation families ($n = 7{,}505$ test images per condition), we present the balanced accuracy and ROC-AUC trajectories across three five-panel figures (Figures~\ref{fig:robustness_row1}--\ref{fig:robustness_row3}). Figure~\ref{fig:robustness_row1} first examines brightness, cropping, and contrast perturbations (\ref{fig:robustness_row1}a--\ref{fig:robustness_row1}e).
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\textwidth]{figures/FIG0016_v1.pdf}
-  \caption{Balanced accuracy and ROC-AUC trajectories across fifteen perturbation families (a) through (o) on the ArtiFact test split.}
-  \label{fig:robustness}
-\end{figure*}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0016a_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories on the ArtiFact test split across illumination, cropping, and contrast perturbations: (8a) brightness reduction, (8b) brightness elevation, (8c) center crop, (8d) contrast reduction, and (8e) contrast elevation.}
+  \label{fig:robustness_row1}
+\end{figure}
 
-Inspecting the fifteen panels Figure~\ref{fig:robustness}(a) through Figure~\ref{fig:robustness}(o) separates detector sensitivity into two distinct regimes. First, moderate photometric and geometric adjustments, including brightness reduction and elevation (Figure~\ref{fig:robustness}(a), \ref{fig:robustness}(b)), contrast reduction and elevation (Figure~\ref{fig:robustness}(d), \ref{fig:robustness}(e)), desaturation and oversaturation (Figure~\ref{fig:robustness}(f), \ref{fig:robustness}(l)), mild occlusion (Figure~\ref{fig:robustness}(k)), and small in-plane rotations (Figure~\ref{fig:robustness}(n)), reduce balanced accuracy by less than $0.10$ while preserving ROC-AUC near $0.90$. Second, fine-detail and high-frequency degradations induce catastrophic failure: Gaussian blur (Figure~\ref{fig:robustness}(g)), additive Gaussian noise (Figure~\ref{fig:robustness}(h)), heavy JPEG compression down to quality factor 10 (Figure~\ref{fig:robustness}(i)), compound low-quality social-media uploads (Figure~\ref{fig:robustness}(j)), and aggressive spatial downscaling (Figure~\ref{fig:robustness}(m)) drive balanced accuracy down toward the $0.50$ chance floor. Importantly, comparing threshold-free ROC-AUC against fixed-threshold balanced accuracy in Figure~\ref{fig:robustness}(c) (center crop), Figure~\ref{fig:robustness}(i) (moderate JPEG), and Figure~\ref{fig:robustness}(o) (upscaling) reveals substantial operating-point drift: even when ranking separability partially survives, distortion shifts raw $P(\text{fake})$ upward on authentic faces until nearly every degraded real image is falsely accused as synthetic ($\text{FPR} \rightarrow 1.0$). Within our forensic architecture, M2 quality checks and M3 compression/noise/FFT reliability grading directly intercept degraded inputs so M6 and M9 cap decision confidence rather than trusting shifted neural logits \cite{Shen_2026}.
+Inspecting panels (\ref{fig:robustness_row1}a), (\ref{fig:robustness_row1}b), (\ref{fig:robustness_row1}d), and (\ref{fig:robustness_row1}e) in Figure~\ref{fig:robustness_row1} shows that global brightness and contrast shifts reduce balanced accuracy by less than $0.10$ while preserving ROC-AUC near $0.90$. By contrast, aggressive center cropping in panel (\ref{fig:robustness_row1}c) widens the gap between threshold-free ROC-AUC ($\approx 0.85$ at crop factor $0.7$) and fixed-threshold balanced accuracy ($0.56$), signaling substantial score drift when facial boundary context is removed. Next, Figure~\ref{fig:robustness_row2} evaluates color desaturation alongside high-frequency blur, sensor noise, JPEG compression, and compound social-media re-encoding (\ref{fig:robustness_row2}a--\ref{fig:robustness_row2}e).
 
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/FIG0016b_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories on the ArtiFact test split across color and high-frequency degradations: (9a) desaturation, (9b) Gaussian blur, (9c) Gaussian noise, (9d) JPEG compression quality, and (9e) compound low-quality upload.}
+  \label{fig:robustness_row2}
+\end{figure}
+
+Figure~\ref{fig:robustness_row2} exposes the primary vulnerability of spatial CNN detectors: while full grayscale desaturation in panel (\ref{fig:robustness_row2}a) incurs only a mild accuracy dip, fine-detail corruptions in Gaussian blur (\ref{fig:robustness_row2}b), additive Gaussian noise (\ref{fig:robustness_row2}c), heavy JPEG compression down to quality factor 10 (\ref{fig:robustness_row2}d), and compound low-quality uploads (\ref{fig:robustness_row2}e) collapse balanced accuracy toward the $0.50$ chance floor. Finally, Figure~\ref{fig:robustness_row3} examines localized occlusion, oversaturation, spatial downscaling, in-plane rotation, and upscaling (\ref{fig:robustness_row3}a--\ref{fig:robustness_row3}e).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/FIG0016c_v1.pdf}
+  \caption{Balanced accuracy and ROC-AUC trajectories on the ArtiFact test split across geometric and scale perturbations: (10a) rectangular occlusion, (10b) color oversaturation, (10c) spatial downscaling, (10d) in-plane rotation, and (10e) spatial upscaling.}
+  \label{fig:robustness_row3}
+\end{figure}
+
+Across Figure~\ref{fig:robustness_row3}, moderate occlusion (\ref{fig:robustness_row3}a), oversaturation (\ref{fig:robustness_row3}b), and small rotations (\ref{fig:robustness_row3}d) preserve strong discrimination, whereas spatial downscaling (\ref{fig:robustness_row3}c) collapses balanced accuracy to $0.50$ and upscaling (\ref{fig:robustness_row3}e) induces marked fixed-threshold drift despite high ROC-AUC ($\approx 0.91$). Across panels (\ref{fig:robustness_row1}c), (\ref{fig:robustness_row2}d), and (\ref{fig:robustness_row3}e), distortion systematically shifts raw $P(\text{fake})$ upward on authentic faces until nearly every degraded real portrait is misclassified as synthetic ($\text{FPR} \rightarrow 1.0$). Within our forensic architecture, M2 quality gates and M3 compression, noise, and FFT reliability grading directly intercept such degraded inputs so M6 and M9 cap decision confidence rather than trusting shifted neural logits, addressing the score-shift vulnerability documented by Shen and Tian \cite{Shen_2026}.
+
+\FloatBarrier
 \subsection{Cross-Dataset Generalization and Controlled Unseen-Generator Holdout}
 \label{subsec:cross}
 
 Evaluating the baseline ResNet-50 zero-shot at its frozen threshold ($t = 0.3951$) across the four external benchmarks exposes both directions of cross-domain failure, plotted in Figure~\ref{fig:cross_dataset}.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\linewidth]{figures/FIG0018_v1.pdf}
+  \includegraphics[width=0.58\textwidth]{figures/FIG0018_v1.pdf}
   \caption{Cross-dataset false negative and false positive rates of the baseline ResNet-50 across ArtiFact and four external benchmarks.}
   \label{fig:cross_dataset}
 \end{figure}
 
-On the synthetic-detection axis in Figure~\ref{fig:cross_dataset}, familiar StyleGAN portraits in 140k Real and Fake Faces incur only $9.2\%$ FNR because StyleGAN spectral footprints closely resemble ArtiFact training fakes. By contrast, across 17 unseen generator families, overall FNR jumps from $18.3\%$ in-distribution to $48.1\%$, reaching $50.2\%$ FNR on unseen diffusion faces in DiFF (and climbing to $81.5\%$ FNR on the FreeDoM\_I subset \cite{Cheng_2024}). Even more alarming from a judicial standpoint is the authentic-image false-alarm rate: external real faces suffer $30.4\%$ FPR on 140k FFHQ JPEGs, $76.7\%$ FPR on Synthbuster RAISE photographs (yielding near-chance overall Synthbuster ROC-AUC of $0.5172$ alongside $23.7\%$ diffusion FNR), and $82.6\%$ FPR on FairFace across all seven demographic subgroups. Consistent with the attribute-shortcut findings of Xu et al.\ \cite{Xu_2024}, because ArtiFact authentic images are dominated by high-resolution aligned portraits, the standalone CNN misinterprets legitimate in-the-wild lighting, skin-tone diversity, and native JPEG histories in FairFace as synthetic anomalies.
+On the synthetic-detection axis in Figure~\ref{fig:cross_dataset}, familiar StyleGAN portraits in 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019} incur only $9.2\%$ FNR because StyleGAN spectral footprints closely resemble ArtiFact training fakes. By contrast, across 17 unseen generator families, overall FNR jumps from $18.3\%$ in-distribution to $48.1\%$, reaching $50.2\%$ FNR on unseen diffusion faces in DiFF (and climbing to $81.5\%$ FNR on the FreeDoM\_I subset introduced by Cheng et al.\ \cite{Cheng_2024}). Even more alarming from a judicial standpoint is the authentic-image false-alarm rate: external real faces suffer $30.4\%$ FPR on 140k FFHQ JPEGs, $76.7\%$ FPR on Synthbuster RAISE photographs \cite{Bammey_2024} (yielding near-chance overall Synthbuster ROC-AUC of $0.5172$ alongside $23.7\%$ diffusion FNR), and $82.6\%$ FPR on FairFace \cite{Karkkainen_2021} across all seven demographic subgroups. Consistent with the attribute-shortcut findings of Xu et al.\ \cite{Xu_2024}, because ArtiFact authentic images are dominated by high-resolution aligned portraits, the standalone CNN misinterprets legitimate in-the-wild lighting, skin-tone diversity, and native JPEG histories in FairFace as synthetic anomalies.
 
-Because external benchmarks simultaneously vary generator architecture and camera acquisition pipeline, Figure~\ref{fig:unseen_logo} isolates pure unseen-generator shift on the identical ArtiFact acquisition pipeline via controlled Stable Diffusion holdout.
+Because external benchmarks simultaneously vary generator architecture and camera acquisition pipeline, Figure~\ref{fig:unseen_logo} isolates pure unseen-generator shift on the identical ArtiFact acquisition pipeline \cite{Rahman_2023} via controlled Stable Diffusion holdout.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.82\textwidth]{figures/FIG0019_v1.pdf}
+  \includegraphics[width=0.76\textwidth]{figures/FIG0019_v1.pdf}
   \caption{Controlled leave-one-generator-out evaluation comparing (a) seen-generator versus held-out Stable Diffusion recall and (b) paired recall on 299 shared test images.}
   \label{fig:unseen_logo}
-\end{figure*}
+\end{figure}
 
-As Figure~\ref{fig:unseen_logo}(a) shows, the LOGO ResNet-50 maintains $83.3\%$ recall across its 12 seen generators and $88.6\%$ specificity on real faces (validation ROC-AUC $0.937$), proving that the model learned seen distributions effectively. Yet when presented with the $1{,}923$ held-out Stable Diffusion faces from the exact same ArtiFact preprocessing pipeline, recall plunges to $15.2\%$ ($293 / 1{,}923$). Figure~\ref{fig:unseen_logo}(b) sharpens this comparison on the exact 299 Stable Diffusion test images shared by both splits: the baseline ResNet-50 (which saw Stable Diffusion during training) detects $96.3\%$, whereas the LOGO model (unseen) detects only $13.7\%$. This $82.6$-percentage-point paired collapse confirms that supervised spatial features learned from GANs and other generators do not automatically generalize to an unseen latent diffusion family \cite{Yan_2026}, justifying why the standalone ResNet-50 is unsuitable for autonomous deployment.
+As Figure~\ref{fig:unseen_logo}(a) shows, the LOGO ResNet-50 maintains $83.3\%$ recall across its 12 seen generators and $88.6\%$ specificity on real faces (validation ROC-AUC $0.937$), proving that the model learned seen distributions effectively. Yet when presented with the $1{,}923$ held-out Stable Diffusion faces from the exact same ArtiFact preprocessing pipeline, recall plunges to $15.2\%$ ($293 / 1{,}923$). Figure~\ref{fig:unseen_logo}(b) sharpens this comparison on the exact 299 Stable Diffusion test images shared by both splits: the baseline ResNet-50 (which saw Stable Diffusion during training) detects $96.3\%$, whereas the LOGO model (unseen) detects only $13.7\%$. This $82.6$-percentage-point paired collapse confirms that supervised spatial features learned from GANs and other generators do not automatically generalize to an unseen latent diffusion family, corroborating the cross-generator findings of Yan et al.\ \cite{Yan_2026} and justifying why the standalone ResNet-50 is unsuitable for autonomous deployment.
 
+\FloatBarrier
 \subsection{Controlled One-Factor Ablations and Multi-Backbone Cross-Paradigm Comparison}
 \label{subsec:ablations}
 
 To verify which training design choices govern baseline discrimination and calibration, Table~\ref{tab:ranked} reports the fairness-compatible ranked comparison across the baseline ResNet-50 and the four single-factor ablations on the identical ArtiFact grouped test partition (paired ROC and PR curves in Supplementary Material S3).
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Fairness-compatible performance comparison across baseline and one-factor ablation runs on the ArtiFact test split ($n=7{,}505$).}
 \label{tab:ranked}
 \footnotesize
-\setlength{\tabcolsep}{5.5pt}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}r l l r r r r r r r@{}}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}r l Y r r r r r r r@{}}
 \toprule
-\textbf{Rank} & \textbf{Run Variant} & \textbf{Single Mutated Factor} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Bal.\ Acc.} & \textbf{MCC} & \textbf{FNR} & \textbf{FPR} & \textbf{ECE} \\
+\textbf{Rank} & \textbf{Run Variant} & \textbf{Single Mutated Factor} & \textbf{AUC} & \textbf{PR-AUC} & \textbf{Bal.\ Acc.} & \textbf{MCC} & \textbf{FNR} & \textbf{FPR} & \textbf{ECE} \\
 \midrule
 1 & Seed-43 Replicate & Random seed ($42\rightarrow 43$) & 0.9272 & 0.9363 & 0.8481 & 0.6978 & 0.1881 & 0.1157 & 0.0545 \\
 2 & Baseline ResNet-50 & Baseline configuration ($\text{seed}=42$) & 0.9261 & 0.9348 & 0.8483 & 0.6978 & 0.1829 & 0.1205 & 0.0525 \\
-3 & No-Augmentation Ablation & Training augmentation disabled & 0.8925 & 0.9042 & 0.8059 & 0.6120 & 0.2056 & 0.1825 & 0.0378 \\
-4 & Reduced-Resolution Ablation & Input resolution ($160\times 160$\,px) & 0.8885 & 0.9053 & 0.8039 & 0.6082 & 0.2170 & 0.1753 & 0.0944 \\
-5 & No-Pretraining Ablation & ImageNet-1k pretraining disabled (11 epochs) & 0.7017 & 0.7092 & 0.6452 & 0.2912 & 0.3162 & 0.3935 & 0.0230 \\
+3 & No-Augmentation & Training augmentation disabled & 0.8925 & 0.9042 & 0.8059 & 0.6120 & 0.2056 & 0.1825 & 0.0378 \\
+4 & Reduced-Resolution & Input resolution ($160\times 160$\,px) & 0.8885 & 0.9053 & 0.8039 & 0.6082 & 0.2170 & 0.1753 & 0.0944 \\
+5 & No-Pretraining & ImageNet-1k pretraining disabled & 0.7017 & 0.7092 & 0.6452 & 0.2912 & 0.3162 & 0.3935 & 0.0230 \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
 Inspecting the ranked point estimates in Table~\ref{tab:ranked} shows that the baseline ResNet-50 (ROC-AUC $0.9261$, balanced accuracy $0.8483$) and its independent Seed-43 Replicate (ROC-AUC $0.9272$, balanced accuracy $0.8481$) achieve identical MCC ($0.6978$) and nearly identical calibration ($0.0525$ vs.\ $0.0545$ ECE). By contrast, every single-factor removal substantially degrades discrimination: omitting training augmentation lowers balanced accuracy by $4.24$ percentage points and elevates FPR from $12.05\%$ to $18.25\%$, downscaling inputs to $160\times 160$ pixels increases both FNR ($21.70\%$) and calibration error ($0.0944$ ECE), and training from random initialization reduces balanced accuracy to $0.6452$. To verify that these drops exceed stochastic run-to-run variance on the same test items, Table~\ref{tab:stats} presents paired 10,000-resample bootstrap ROC-AUC differences and exact two-sided McNemar disagreement tests against the baseline ResNet-50 across all $7{,}505$ paired test predictions.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Paired bootstrap ROC-AUC differences (10,000 resamples, seed 49) and exact McNemar tests relative to the baseline ResNet-50 ($n=7{,}505$).}
 \label{tab:stats}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l r r l r r l@{}}
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.58in} r r l r r Y@{}}
 \toprule
-\textbf{Challenger vs.\ Baseline} & \textbf{$\Delta$ROC-AUC} & \textbf{CI Level} & \textbf{Paired Bootstrap CI} & \textbf{Exact McNemar Adj.\ $p$} & \textbf{Disagreements ($b/c$)} & \textbf{Saved-Run Assessment} \\
+\textbf{Challenger vs.\ Baseline} & \textbf{$\Delta$AUC} & \textbf{CI} & \textbf{Bootstrap CI} & \textbf{McNemar $p$} & \textbf{Disc.\ ($b/c$)} & \textbf{Saved-Run Assessment} \\
 \midrule
 Seed-43 Replicate vs.\ Baseline & $+0.0011$ & 95.0\% & $[-0.0012, +0.0035]$ & 0.964 & 251 / 249 & Indistinguishable noise floor \\
 No-Augmentation vs.\ Baseline & $-0.0336$ & 98.3\% & $[-0.0396, -0.0279]$ & $8.34\times 10^{-23}$ & 977 / 573 & Statistically lower on split \\
 No-Pretraining vs.\ Baseline & $-0.2243$ & 98.3\% & $[-0.2383, -0.2101]$ & $7.10\times 10^{-217}$ & 2,012 / 491 & Statistically lower on split \\
-Reduced-Resolution (160\,px) vs.\ Baseline & $-0.0376$ & 98.3\% & $[-0.0447, -0.0307]$ & $1.36\times 10^{-21}$ & 991 / 596 & Statistically lower on split \\
+Reduced-Res.\ (160\,px) vs.\ Baseline & $-0.0376$ & 98.3\% & $[-0.0447, -0.0307]$ & $1.36\times 10^{-21}$ & 991 / 596 & Statistically lower on split \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
 The paired discordant counts ($b / c$, representing test samples correct under the baseline but wrong under the challenger versus the reverse) in Table~\ref{tab:stats} confirm a sharp statistical separation between seed noise and genuine factor degradation. Whereas the Seed-43 Replicate produces virtually symmetric disagreements ($251 / 249$, adjusted McNemar $p = 0.964$) with its 95\% bootstrap interval straddling zero, all three factor ablations exhibit heavily lopsided error increases ($977 / 573$, $2{,}012 / 491$, and $991 / 596$, all adjusted $p \le 1.36\times 10^{-21}$) whose Bonferroni-adjusted 98.3\% intervals lie strictly below zero. Figure~\ref{fig:ablation} visualizes these multi-metric deltas ($\Delta$ROC-AUC, $\Delta$Balanced Accuracy, and $\Delta$MCC) directly against the two-seed repeatability floor.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\linewidth]{figures/FIG0020_v1.pdf}
+  \includegraphics[width=0.58\textwidth]{figures/FIG0020_v1.pdf}
   \caption{One-factor ablation metric differences relative to the baseline ResNet-50 and the Seed-43 repeatability floor.}
   \label{fig:ablation}
 \end{figure}
 
-Comparing Tables~\ref{tab:ranked} and \ref{tab:stats} with Figure~\ref{fig:ablation} yields three clear methodological conclusions: the Seed-43 Replicate confirms tight deterministic stability ($+0.0011$ ROC-AUC, Cohen's $\kappa = 0.8662$), removing ImageNet-1k initialization reduces ROC-AUC by $-0.2243$ \cite{Khan_2024}, and reducing input resolution or omitting augmentation degrades both discrimination and calibration \cite{Huang_2022}. To test whether replacing the residual CNN with compound-scaled convolutional or global self-attention backbones eliminates cross-domain failure under the exact same $224\times 224$ grouped-split fairness contract, Table~\ref{tab:backbones} compares ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16 across $46{,}369$ evaluated test images per model.
+Comparing Tables~\ref{tab:ranked} and \ref{tab:stats} with Figure~\ref{fig:ablation} yields three clear methodological conclusions: the Seed-43 Replicate confirms tight deterministic stability ($+0.0011$ ROC-AUC, Cohen's $\kappa = 0.8662$), removing ImageNet-1k initialization reduces ROC-AUC by $-0.2243$ in agreement with Khan and Dang-Nguyen \cite{Khan_2024}, and reducing input resolution or omitting augmentation degrades both discrimination and calibration as also observed by Huang et al.\ \cite{Huang_2022}. To test whether replacing the residual CNN with compound-scaled convolutional or global self-attention backbones eliminates cross-domain failure under the exact same $224\times 224$ grouped-split fairness contract, Table~\ref{tab:backbones} compares ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16 across $46{,}369$ evaluated test images per model.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Multi-backbone in-distribution discrimination, paired statistical differences against ResNet-50, and zero-shot cross-dataset error rates ($n=46{,}369$ test images per model).}
 \label{tab:backbones}
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l r r r l l r l l r@{}}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\textwidth}{@{}l r R{0.44in} r Y P{0.92in} R{0.42in} C{0.64in} C{0.66in} R{0.46in}@{}}
 \toprule
-\textbf{Architecture} & \textbf{ID AUC} & \textbf{ID Bal.\ Acc.} & \textbf{ID ECE} & \textbf{$\Delta$ROC-AUC vs.\ ResNet-50 (95\% CI)} & \textbf{McNemar $p$ ($b/c$)} & \textbf{DiFF FNR (\%)} & \textbf{140k AUC / FPR (\%)} & \textbf{Synth.\ FNR / FPR (\%)} & \textbf{FairFace FPR (\%)} \\
+\textbf{Backbone} & \textbf{AUC} & \textbf{Bal.\ Acc.} & \textbf{ECE} & \textbf{$\Delta$AUC vs.\ ResNet-50 (95\% CI)} & \textbf{McNemar $p$ ($b/c$)} & \textbf{DiFF FNR} & \textbf{140k AUC / FPR} & \textbf{Synth.\ FNR / FPR} & \textbf{FairFace FPR} \\
 \midrule
-ViT-B/16 & 0.9750 & 0.9153 & 0.0211 & $+0.0489$ $[+0.0439, +0.0541]$ & $5.20\times 10^{-53}$ (285 / 788) & 64.03 & 0.9893 / 0.99 & 82.07 / 8.67 & 62.52 \\
-ResNet-50 & 0.9261 & 0.8483 & 0.0525 & $+0.0000$ (Reference) & N/A & 50.24 & 0.9012 / 30.37 & 23.70 / 76.67 & 82.59 \\
-EfficientNet-B4 & 0.8247 & 0.7429 & 0.0272 & $-0.1014$ $[-0.1100, -0.0930]$ & $7.43\times 10^{-81}$ (1,264 / 470) & 68.20 & 0.7414 / 22.09 & 9.78 / 94.00 & 76.53 \\
+ViT-B/16 & 0.9750 & 0.9153 & 0.0211 & $+0.0489$ \newline $[+0.0439, +0.0541]$ & $5.20\times 10^{-53}$ \newline (285/788) & 64.03\% & 0.9893 / 0.99\% & 82.07\% / 8.67\% & 62.52\% \\
+ResNet-50 & 0.9261 & 0.8483 & 0.0525 & $+0.0000$ (Reference) & N/A & 50.24\% & 0.9012 / 30.37\% & 23.70\% / 76.67\% & 82.59\% \\
+EfficientNet-B4 & 0.8247 & 0.7429 & 0.0272 & $-0.1014$ \newline $[-0.1100, -0.0930]$ & $7.43\times 10^{-81}$ \newline (1264/470) & 68.20\% & 0.7414 / 22.09\% & 9.78\% / 94.00\% & 76.53\% \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
-Table~\ref{tab:backbones} provides decisive empirical evidence that cross-domain fragility is not an artifact of an underpowered baseline. On in-distribution ArtiFact test images, Vision Transformer ViT-B/16 achieves $0.9750$ ROC-AUC ($+0.0489$ above ResNet-50, $p = 5.20\times 10^{-53}$), $0.9153$ balanced accuracy, and $0.0211$ ECE, while lowering external 140k FFHQ false positives from $30.37\%$ to $0.99\%$ ($0.9893$ ROC-AUC); conversely, forcing EfficientNet-B4 (pretraining resolution $320$--$380$\,px) onto the fixed $224\times 224$ input grid compresses its MBConv receptive fields to $0.8247$ ROC-AUC \cite{Altamimi_2026}. Yet on truly unseen generative families and camera pipelines, ViT-B/16 still misses $64.03\%$ of DiFF diffusion portraits, misses $82.07\%$ of Synthbuster diffusion syntheses ($\text{ECE} = 0.6806$), and falsely accuses $62.52\%$ of FairFace portraits. Figure~\ref{fig:backbones} visualizes both the in-distribution ROC separation and this cross-paradigm OOD polarization.
+Table~\ref{tab:backbones} provides decisive empirical evidence that cross-domain fragility is not an artifact of an underpowered baseline. On in-distribution ArtiFact test images \cite{Rahman_2023}, Vision Transformer ViT-B/16 achieves $0.9750$ ROC-AUC ($+0.0489$ above ResNet-50, $p = 5.20\times 10^{-53}$), $0.9153$ balanced accuracy, and $0.0211$ ECE, while lowering external 140k FFHQ false positives \cite{Xhlulu_2020,Karras_2019} from $30.37\%$ to $0.99\%$ ($0.9893$ ROC-AUC); conversely, forcing EfficientNet-B4 (pretraining resolution $320$--$380$\,px) onto the fixed $224\times 224$ input grid compresses its MBConv receptive fields to $0.8247$ ROC-AUC, consistent with the resolution sensitivity reported by Altamimi et al.\ \cite{Altamimi_2026}. Yet on truly unseen generative families and camera pipelines, ViT-B/16 still misses $64.03\%$ of DiFF diffusion portraits \cite{Cheng_2024}, misses $82.07\%$ of Synthbuster diffusion syntheses \cite{Bammey_2024} ($\text{ECE} = 0.6806$), and falsely accuses $62.52\%$ of FairFace portraits \cite{Karkkainen_2021}. Figure~\ref{fig:backbones} visualizes both the in-distribution ROC separation and this cross-paradigm OOD polarization.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\textwidth]{figures/FIG0034_v1.pdf}
+  \includegraphics[width=0.92\textwidth]{figures/FIG0034_v1.pdf}
   \caption{Multi-backbone comparison across ResNet-50, EfficientNet-B4, and ViT-B/16 showing (a) in-distribution ROC curves and (b) cross-dataset error polarization.}
   \label{fig:backbones}
-\end{figure*}
+\end{figure}
 
-Examining Figure~\ref{fig:backbones}(a) alongside Figure~\ref{fig:backbones}(b) uncovers a complementary architectural phenomenon that directly powers multi-specialist fusion in M7. While Figure~\ref{fig:backbones}(a) confirms smooth Pareto dominance of ViT-B/16 over both CNNs across all operating thresholds on ArtiFact, Figure~\ref{fig:backbones}(b) reveals diametrically opposite OOD failure biases on Synthbuster: both CNNs (ResNet-50 and EfficientNet-B4) over-predict the synthetic class ($76.67\%$ and $94.00\%$ FPR), whereas ViT-B/16 over-predicts the authentic class ($82.07\%$ FNR, $8.67\%$ FPR). Because patch self-attention and local spatial convolutions latch onto different shortcut statistics \cite{Maiano_2026}, combining them inside M7 converts silent single-backbone errors into explicit inter-specialist disagreement.
+Examining Figure~\ref{fig:backbones}(a) alongside Figure~\ref{fig:backbones}(b) uncovers a complementary architectural phenomenon that directly powers multi-specialist fusion in M7. While Figure~\ref{fig:backbones}(a) confirms smooth Pareto dominance of ViT-B/16 over both CNNs across all operating thresholds on ArtiFact, Figure~\ref{fig:backbones}(b) reveals diametrically opposite OOD failure biases on Synthbuster: both CNNs (ResNet-50 and EfficientNet-B4) over-predict the synthetic class ($76.67\%$ and $94.00\%$ FPR), whereas ViT-B/16 over-predicts the authentic class ($82.07\%$ FNR, $8.67\%$ FPR). Because patch self-attention and local spatial convolutions latch onto different shortcut statistics as noted by Maiano et al.\ \cite{Maiano_2026}, combining them inside M7 converts silent single-backbone errors into explicit inter-specialist disagreement.
 
+\FloatBarrier
 \subsection{Whole-Platform Forensic Verification and Multi-Specialist Abstention Benchmark}
 \label{subsec:platform}
 
@@ -723,59 +683,58 @@ Evaluating the complete eighteen-module AI Forensic Analyst first across all 16 
 
 To quantify end-to-end error suppression across both physical degradations and cross-dataset shifts, we executed $2{,}700$ M1--M18 investigations across nine tracks ($300$ stratified cases per track) using M6 reliability bounds calibrated strictly on ArtiFact validation quantiles with zero test or external tuning. Table~\ref{tab:abstention} compares standalone ResNet-50 and ViT-B/16 error rates against single-specialist ($K = 1$) and cross-paradigm multi-specialist ($K = 3$: ResNet-50, EfficientNet-B4, and ViT-B/16 on clean tracks; $K = 1$ on perturbed tracks) post-governance erroneous verdict rates.
 
-\begin{table*}[t]
+\begin{table}[!htb]
 \centering
 \caption{Quantitative comparison of standalone neural errors versus single-specialist ($K=1$) and multi-specialist ($K=3$) M1--M18 governance across 2,700 benchmark cases.}
 \label{tab:abstention}
 \footnotesize
-\setlength{\tabcolsep}{4.3pt}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l r r r r r r r l@{}}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}Y R{0.40in} R{0.52in} R{0.48in} R{0.54in} R{0.52in} R{0.52in} R{0.54in} C{0.96in}@{}}
 \toprule
-\textbf{Benchmark Track} & \textbf{Cases ($n$)} & \textbf{ResNet Err.\ (\%)} & \textbf{ViT Err.\ (\%)} & \textbf{$K=1$ Wrong (\%)} & \textbf{$K=3$ Cov.\ (\%)} & \textbf{$K=3$ Abstain (\%)} & \textbf{$K=3$ Wrong (\%)} & \textbf{Error Red.\ vs.\ ResNet / ViT (\%)} \\
+\textbf{Benchmark Track} & \textbf{Cases ($n$)} & \textbf{ResNet Err.\ (\%)} & \textbf{ViT Err.\ (\%)} & \textbf{$K=1$ Wrong (\%)} & \textbf{$K=3$ Cov.\ (\%)} & \textbf{$K=3$ Abst.\ (\%)} & \textbf{$K=3$ Wrong (\%)} & \textbf{Err.\ Red.\ vs.\ ResNet/ViT (\%)} \\
 \midrule
-ArtiFact Clean & 300 & 14.33 & 8.00 & 14.00 & 64.00 & 36.00 & 3.00 & 79.07 / 62.50 \\
+ArtiFact Clean \cite{Rahman_2023} & 300 & 14.33 & 8.00 & 14.00 & 64.00 & 36.00 & 3.00 & 79.07 / 62.50 \\
 ArtiFact Severe JPEG ($Q=10$) & 300 & 39.33 & N/A & 0.00 & 0.00 & 100.00 & 0.00 & 100.00 / N/A \\
 ArtiFact Gaussian Blur ($r=3.0$) & 300 & 49.67 & N/A & 13.67 & 25.67 & 74.33 & 13.67 & 72.48 / N/A \\
 ArtiFact Gaussian Noise ($\sigma=0.10$) & 300 & 49.33 & N/A & 0.00 & 0.00 & 100.00 & 0.00 & 100.00 / N/A \\
 ArtiFact Downscaling ($0.25\times$) & 300 & 50.00 & N/A & 25.67 & 45.00 & 55.00 & 25.67 & 48.67 / N/A \\
-DiFF Unseen Diffusion & 300 & 49.33 & 59.33 & 46.67 & 50.00 & 50.00 & 33.33 & 32.43 / 43.82 \\
-140k Real and Fake Faces & 300 & 18.67 & 12.00 & 18.33 & 50.67 & 49.33 & 1.33 & 92.86 / 88.89 \\
-Synthbuster Commercial DM & 300 & 49.33 & 43.33 & 29.00 & 10.33 & 89.67 & 3.00 & 93.92 / 93.08 \\
-FairFace Demographic Real & 300 & 80.00 & 60.33 & 36.67 & 32.33 & 67.67 & 22.33 & 72.08 / 62.98 \\
+DiFF Unseen Diffusion \cite{Cheng_2024} & 300 & 49.33 & 59.33 & 46.67 & 50.00 & 50.00 & 33.33 & 32.43 / 43.82 \\
+140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019} & 300 & 18.67 & 12.00 & 18.33 & 50.67 & 49.33 & 1.33 & 92.86 / 88.89 \\
+Synthbuster Commercial DM \cite{Bammey_2024} & 300 & 49.33 & 43.33 & 29.00 & 10.33 & 89.67 & 3.00 & 93.92 / 93.08 \\
+FairFace Demographic Real \cite{Karkkainen_2021} & 300 & 80.00 & 60.33 & 36.67 & 32.33 & 67.67 & 22.33 & 72.08 / 62.98 \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
+\end{tabularx}
+\end{table}
 
 Table~\ref{tab:abstention} demonstrates the synergistic power of combining physical integrity collectors (M3/M6) with cross-paradigm specialist fusion (M4/M7). On severely degraded inputs, physical quality bounds alone ($K = 1$) eliminate $100.00\%$ of silent errors under JPEG $Q = 10$ and Gaussian noise $\sigma = 0.10$, $72.48\%$ under Gaussian blur $r = 3.0$, and $48.67\%$ under $0.25\times$ downscaling. On clean and cross-dataset tracks, upgrading from $K = 1$ to $K = 3$ (ResNet-50, EfficientNet-B4, and ViT-B/16) yields dramatic gains: silent wrong verdicts drop from $14.00\%$ to $3.00\%$ on ArtiFact Clean ($95.31\%$ selective accuracy on decided cases), from $18.33\%$ to $1.33\%$ on 140k Faces ($97.37\%$ selective accuracy), from $29.00\%$ to $3.00\%$ on Synthbuster ($93.92\%$ reduction vs.\ ResNet-50 and $93.08\%$ vs.\ ViT-B/16), from $36.67\%$ to $22.33\%$ on FairFace ($72.08\%$ reduction), and from $46.67\%$ down to $33.33\%$ on visually crisp unseen diffusion faces in DiFF (a six-fold improvement in error suppression over $K = 1$'s $5.41\%$, cutting ViT-B/16 misses by $43.82\%$). Figure~\ref{fig:governance} illustrates both this nine-track error suppression and the selective risk-coverage curve.
 
-\begin{figure*}[t]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\textwidth]{figures/FIG0033_v1.pdf}
+  \includegraphics[width=0.92\textwidth]{figures/FIG0033_v1.pdf}
   \caption{End-to-end M1--M18 governance across 2,700 cases comparing (a) standalone, $K=1$, and $K=3$ erroneous verdict rates and (b) selective risk-coverage trajectories.}
   \label{fig:governance}
-\end{figure*}
+\end{figure}
 
 Inspecting Figure~\ref{fig:governance}(a) alongside Figure~\ref{fig:governance}(b) across the $1{,}500$ pooled clean and degraded ArtiFact cases explains why raw neural probability fails as an abstention criterion. While Figure~\ref{fig:governance}(a) highlights the consistent step-down in wrong verdicts from standalone ResNet-50 to $K = 1$ physical gating and $K = 3$ cross-paradigm consensus, Figure~\ref{fig:governance}(b) shows that because blur, noise, and downscaling push raw $P(\text{fake})$ toward $0.999$ on authentic faces ($|p - t| \rightarrow 0.60$), ranking cases by raw margin $|p - t|$ leaves selective error flat near $39.47\%$--$40.84\%$ across all coverage levels. By contrast, filtering on M9 four-dimensional calibrated confidence $C_{\text{dec}}$ drives selective error monotonically down from $40.53\%$ at full coverage to $4.21\%$ ($95.79\%$ selective accuracy) at high-certainty multi-specialist consensus ($C_{\text{dec}} \ge 0.80$).
 
+\FloatBarrier
 \subsection{Comparative Forensic Synthesis and Operational Implications}
 \label{subsec:synthesis}
 
-Situating our empirical and architectural results alongside the recent literature highlights why calibration and system governance must complement backbone research. Prior uncertainty-focused detectors such as PE-DD \cite{Jin_2025} reduce Brier score and ECE inside CNN ensembles yet still emit binary outputs that degrade under severe compression, while OOD abnormality modules \cite{Maiano_2026} struggle when transformer attention maps flatten across generator groups. Similarly, reliability-gated operator fusion in PORI-Gate \cite{Shen_2026} and fairness audits on DiffSynFace \cite{Panda_2026} both reveal that strong ranking AUC/AP frequently coexists with severe fixed-threshold accuracy collapse under score shift, mirroring the exact phenomenon we observed across all three backbones (Figure~\ref{fig:robustness}(c), \ref{fig:robustness}(i); Figure~\ref{fig:backbones}(b)). Whereas raising a single probability threshold to 80\%--85\% in judicial screening collapses recall to 18\% \cite{Hydara_2024}, decoupling M4 perception from M6 reliability grading, M7 cross-paradigm consensus, M9 four-dimensional calibrated confidence, and M8 four-way abstention (\textit{Real}, \textit{Fake}, \textit{Inconclusive}, \textit{Unknown}) routes ambiguous, degraded, or contested cases to human forensic review \cite{Silva_2022} without sacrificing verified provenance.
+Situating our empirical and architectural results alongside the recent literature highlights why calibration and system governance must complement backbone research. Prior uncertainty-focused detectors such as PE-DD proposed by Jin et al.\ \cite{Jin_2025} reduce Brier score and ECE inside CNN ensembles yet still emit binary outputs that degrade under severe compression, while OOD abnormality modules introduced by Maiano et al.\ \cite{Maiano_2026} struggle when transformer attention maps flatten across generator groups. Similarly, reliability-gated operator fusion in PORI-Gate by Shen and Tian \cite{Shen_2026} and fairness audits on DiffSynFace by Panda et al.\ \cite{Panda_2026} both reveal that strong ranking AUC/AP frequently coexists with severe fixed-threshold accuracy collapse under score shift, mirroring the exact phenomenon we observed across all three backbones (Figures~\ref{fig:robustness_row1}c, \ref{fig:robustness_row2}d, and \ref{fig:robustness_row3}e; Figure~\ref{fig:backbones}(b)). Whereas Hydara et al.\ \cite{Hydara_2024} showed that raising a single probability threshold to 80\%--85\% in judicial screening collapses recall to 18\%, decoupling M4 perception from M6 reliability grading, M7 cross-paradigm consensus, M9 four-dimensional calibrated confidence, and M8 four-way abstention (\textit{Real}, \textit{Fake}, \textit{Inconclusive}, \textit{Unknown}) routes ambiguous, degraded, or contested cases to human forensic review as advocated by Silva et al.\ \cite{Silva_2022} without sacrificing verified provenance.
 
 \section{Limitations}
 \label{sec:limitations}
 
-In accordance with transparent forensic reporting, six scope boundaries of this study warrant explicit discussion. First, while our GPU comparator matrix spans three distinct neural paradigms (ResNet-50, EfficientNet-B4, and ViT-B/16), all three were evaluated under a fixed $224\times 224$ input contract to preserve strict grouped-split fairness; evaluating higher native resolutions ($299$\,px Xception \cite{Altamimi_2026}, $380$\,px EfficientNet-B4 \cite{Silva_2022}), space-frequency networks \cite{Guo_2024}, and vision-language encoders \cite{Wu_2026} remains scheduled for Version 2, and no multi-seed superiority is claimed. Second, two baseline seeds established run-to-run repeatability, whereas each ablation and backbone comparator ran for one seed, precluding multi-seed Wilcoxon signed-rank claims, and the from-scratch run reflects a fixed 11-epoch single-factor budget rather than an extended convergence schedule.
+In accordance with transparent forensic reporting, six scope boundaries of this study warrant explicit discussion. First, while our GPU comparator matrix spans three distinct neural paradigms (ResNet-50, EfficientNet-B4, and ViT-B/16), all three were evaluated under a fixed $224\times 224$ input contract to preserve strict grouped-split fairness; evaluating higher native resolutions ($299$\,px Xception studied by Altamimi et al.\ \cite{Altamimi_2026}, $380$\,px EfficientNet-B4 used by Silva et al.\ \cite{Silva_2022}), space-frequency networks proposed by Guo et al.\ \cite{Guo_2024}, and vision-language encoders explored by Wu et al.\ \cite{Wu_2026} remains scheduled for Version 2, and no multi-seed superiority is claimed. Second, two baseline seeds established run-to-run repeatability, whereas each ablation and backbone comparator ran for one seed, precluding multi-seed Wilcoxon signed-rank claims, and the from-scratch run reflects a fixed 11-epoch single-factor budget rather than an extended convergence schedule.
 
-Third, within Version 1 of the forensic core, the nine M3 signal collectors supply reliability-graded contextual corroboration while M4 specialists ($K = 1$ or $K = 3$) cast directional votes under interpretable \texttt{rule\_based} fusion; training calibrated directional spectral \cite{Yan_2026}, operator-probe \cite{Shen_2026}, and biometric \cite{Xue_2023} specialists alongside learned \texttt{weighted} and \texttt{bayesian} fusion requires multi-collector ground-truth corpora in Version 2. Fourth, controlled LOGO evaluation held out Stable Diffusion only, and synthetic perturbations were applied to $224\times 224$ preprocessed crops rather than raw pre-crop camera uploads. Fifth, M10 currently enforces the structured explainability schema and honestly records \texttt{"no\_data"} when live Grad-CAM, LIME \cite{Reza_2026}, or pixel-fakeness tensors \cite{Huang_2022} are uncomputed at runtime. Finally, Version 1 targets single-face static images in a local deployment profile; temporal video, audio, and multimodal extensions registered via M18 \cite{Croitoru_2026}, production authentication hardening, and certified forensic-examiner usability trials \cite{Hydara_2024} represent direct avenues for future work.
+Third, within Version 1 of the forensic core, the nine M3 signal collectors supply reliability-graded contextual corroboration while M4 specialists ($K = 1$ or $K = 3$) cast directional votes under interpretable \texttt{rule\_based} fusion; training calibrated directional spectral specialists following Yan et al.\ \cite{Yan_2026}, operator-probe gates following Shen and Tian \cite{Shen_2026}, and biometric modules following Xue et al.\ \cite{Xue_2023} alongside learned \texttt{weighted} and \texttt{bayesian} fusion requires multi-collector ground-truth corpora in Version 2. Fourth, controlled LOGO evaluation held out Stable Diffusion only, and synthetic perturbations were applied to $224\times 224$ preprocessed crops rather than raw pre-crop camera uploads. Fifth, M10 currently enforces the structured explainability schema and honestly records \texttt{"no\_data"} when live Grad-CAM, LIME evaluated by Reza et al.\ \cite{Reza_2026}, or pixel-fakeness tensors developed by Huang et al.\ \cite{Huang_2022} are uncomputed at runtime. Finally, Version 1 targets single-face static images in a local deployment profile; temporal video, audio, and multimodal extensions registered via M18 in line with Croitoru et al.\ \cite{Croitoru_2026}, production authentication hardening, and certified forensic-examiner usability trials recommended by Hydara et al.\ \cite{Hydara_2024} represent direct avenues for future work.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This study demonstrated that reliable synthetic face authentication requires moving beyond standalone binary neural classification toward calibrated, auditable, and abstention-capable multi-specialist forensic systems. Across a strictly public five-dataset benchmark and eight controlled GPU experiments spanning ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16, we proved that even scaling in-distribution performance from $0.9261$ ROC-AUC (ResNet-50) to $0.9750$ ROC-AUC and $0.0211$ ECE (ViT-B/16) fails to prevent $64.0\%$ unseen DiFF diffusion misses, $82.1\%$ Synthbuster misses, and $62.5\%$ external FairFace false accusations. By designing and verifying the eighteen-module AI Forensic Analyst (M1--M18) across 16 fault scenarios (135 ledger-verified sentences, zero ungrounded claims) and a $2{,}700$-case nine-track governance benchmark, we showed that combining physical integrity validation (M3/M6), cross-paradigm multi-specialist fusion (M7), validation-calibrated four-dimensional confidence (M9), and image-blind four-way decisioning (M8) reduces silent erroneous verdicts to $1.3\%$--$3.0\%$ on ArtiFact, 140k Faces, and Synthbuster, cuts FairFace false accusations by $72.1\%$, reduces unseen DiFF wrong verdicts by $32.4\%$--$43.8\%$, and eliminates $48.7\%$--$100.0\%$ of silent degradation errors. Future work will integrate foundation-model and dual-frequency directional specialists, learned Bayesian fusion, runtime localization maps, and multimodal audio-visual verification via M18.
+This study demonstrated that reliable synthetic face authentication requires moving beyond standalone binary neural classification toward calibrated, auditable, and abstention-capable multi-specialist forensic systems. Across a strictly public five-dataset benchmark \cite{Rahman_2023,Cheng_2024,Xhlulu_2020,Karras_2019,Bammey_2024,Karkkainen_2021} and eight controlled GPU experiments spanning ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16, we proved that even scaling in-distribution performance from $0.9261$ ROC-AUC (ResNet-50) to $0.9750$ ROC-AUC and $0.0211$ ECE (ViT-B/16) fails to prevent $64.0\%$ unseen DiFF diffusion misses, $82.1\%$ Synthbuster misses, and $62.5\%$ external FairFace false accusations. By designing and verifying the eighteen-module AI Forensic Analyst (M1--M18) across 16 fault scenarios (135 ledger-verified sentences, zero ungrounded claims) and a $2{,}700$-case nine-track governance benchmark, we showed that combining physical integrity validation (M3/M6), cross-paradigm multi-specialist fusion (M7), validation-calibrated four-dimensional confidence (M9), and image-blind four-way decisioning (M8) reduces silent erroneous verdicts to $1.3\%$--$3.0\%$ on ArtiFact, 140k Faces, and Synthbuster, cuts FairFace false accusations by $72.1\%$, reduces unseen DiFF wrong verdicts by $32.4\%$--$43.8\%$, and eliminates $48.7\%$--$100.0\%$ of silent degradation errors. Future work will integrate foundation-model and dual-frequency directional specialists, learned Bayesian fusion, runtime localization maps, and multimodal audio-visual verification via M18.
 
 \section*{Statements and Declarations}
 
@@ -783,13 +742,15 @@ This study demonstrated that reliable synthetic face authentication requires mov
 
 \textbf{Code Availability.} Complete source code for the eighteen-module AI Forensic Analyst, Django/DRF backend, React frontend, evaluation/verification scripts, and editable diagram sources will be made publicly available under the MIT License upon acceptance (and is available to editors and reviewers upon request).
 
-\textbf{Data Availability.} This study uses strictly public, open-license benchmark datasets: ArtiFact faces (MIT), DiFF official test \cite{Cheng_2024} (Research Open), 140k Real and Fake Faces (Public Open), Synthbuster \cite{Bammey_2024} (CC BY 4.0), and FairFace (CC BY 4.0). All split manifests, preprocessing logs, and exclusion lists are published in the companion repository.
+\textbf{Data Availability.} This study uses strictly public, open-license benchmark datasets: ArtiFact faces \cite{Rahman_2023} (MIT), DiFF official test \cite{Cheng_2024} (Research Open), 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019} (Public Open), Synthbuster \cite{Bammey_2024} (CC BY 4.0), and FairFace \cite{Karkkainen_2021} (CC BY 4.0). All split manifests, preprocessing logs, and exclusion lists are published in the companion repository.
 
 \textbf{Ethics and Privacy Statement.} No private photographs or human-subjects experiments were conducted. All analyses rely on publicly licensed academic corpora with EXIF metadata stripped during deterministic preprocessing.
 
 \textbf{Declaration of Competing Interest.} The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
+{\footnotesize
 \bibliographystyle{elsarticle-num}
 \bibliography{references}
+}
 
 \end{document}

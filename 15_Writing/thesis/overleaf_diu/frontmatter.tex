@@ -1,0 +1,57 @@
+% ==============================================================================
+% Front Matter (Starts at Roman page iii: ACKNOWLEDGEMENTS)
+% ==============================================================================
+\pagenumbering{roman}
+\setcounter{page}{3}
+
+% Optional: Uncomment the two lines below if you prepend Approval (i) and Declaration (ii)
+% inside Overleaf and want them listed at the top of the Table of Contents:
+% \contentsline{chapter}{Approval}{i}{}%
+% \contentsline{chapter}{Declaration}{ii}{}%
+
+% ---------------------------- ACKNOWLEDGEMENTS ----------------------------
+\diufrontheading{ACKNOWLEDGEMENTS}
+\phantomsection
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+First, we express our deepest gratitude and sincere praise to the Almighty for granting us the health, patience, perseverance, and intellectual strength required to carry out and complete this Final Year Design Project and thesis report successfully.
+
+We would like to extend our heartfelt appreciation and profound respect to our honorable supervisor, \textbf{Md.\ Mizanur Rahman}, Department of Computer Science and Engineering, Daffodil International University, for his continuous supervision, constructive critical feedback, methodological rigor, and unwavering encouragement throughout every phase of this research. His insistence on transparent empirical stress testing, calibrated uncertainty reporting, and auditable forensic design shaped both the scientific integrity and engineering structure of this work.
+
+We are equally grateful to our respected faculty mentors and co-supervisors, \textbf{Md Ali Hossain} and \textbf{Tapasy Rabeya}, Department of Computer Science and Engineering, Daffodil International University, for their insightful technical discussions, careful manuscript reviews, and valuable guidance on multi-dataset benchmarking, perturbation analysis, and presentation clarity.
+
+We also convey our sincere thanks to the honorable Head of the Department, the Final Year Design Project Committee, and all respected faculty members and laboratory staff of the Department of Computer Science and Engineering, Faculty of Science and Information Technology, Daffodil International University, for fostering a supportive academic environment and providing institutional facilities throughout our undergraduate studies.
+
+Finally, we express our deepest love and gratitude to our parents, family members, and fellow classmates for their constant prayers, patience, moral support, and encouragement during the intensive months of experimental evaluation, platform engineering, and thesis preparation.
+
+% -------------------------------- ABSTRACT --------------------------------
+\diufrontheading{ABSTRACT}
+\phantomsection
+\addcontentsline{toc}{chapter}{Abstract}
+
+{\setstretch{1.06}\fontsize{10.8pt}{13.0pt}\selectfont\setlength{\parskip}{3pt}
+Photorealistic human faces synthesized by Generative Adversarial Networks (GANs) and denoising diffusion models pose an escalating challenge to digital media verification, investigative journalism, identity authentication, and judicial evidentiary review. Contemporary synthetic face detection literature relies overwhelmingly on standalone deep neural networks formulated as binary classifiers. Although such classifiers routinely achieve high discrimination scores on held-out partitions matching their training distributions, controlled stress evaluations reveal severe vulnerability under unseen generative paradigms, external camera pipelines, demographic shifts, and lossy social-media compression. Emitting an uncalibrated binary probability without evidentiary provenance, uncertainty bounds, or a principled abstention state exposes forensic investigators to silent false accusations on authentic portraits and missed detections on modern diffusion syntheses.
+
+To resolve these structural vulnerabilities, this thesis presents the \textbf{AI Forensic Analyst}, an eighteen-module, trust-bounded, and auditable forensic architecture (denoted M1 through M18) that decouples image-reading signal acquisition in Trust Boundary A from an image-blind four-way Decision Engine in Trust Boundary B capable of issuing \textit{Real}, \textit{Fake}, \textit{Inconclusive}, or \textit{Unknown} verdicts. First, we curate and audit a strictly public, open-license five-dataset benchmark spanning ArtiFact, Diffusion Facial Forgery (DiFF), 140k Real and Fake Faces, Synthbuster, and FairFace under a deterministic seven-stage preprocessing pipeline and leakage-verified grouped random and leave-one-generator-out (LOGO) splits. Second, we train and stress-test eight controlled GPU experiments across three distinct neural paradigms under identical fairness invariants: ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16. While scaling from ResNet-50 ($0.9261$ in-distribution ROC-AUC, $0.8483$ balanced accuracy, $0.0525$ expected calibration error) to ViT-B/16 elevates in-distribution ROC-AUC to $0.9750$, balanced accuracy to $0.9153$, and expected calibration error down to $0.0211$, zero-shot cross-dataset evaluation across $46{,}369$ test images per model demonstrates that even ViT-B/16 misses $64.03\%$ of unseen DiFF diffusion faces, misses $82.07\%$ of Synthbuster syntheses, and falsely flags $62.52\%$ of FairFace authentic portraits, polarizing in the opposite direction from convolutional baselines. Furthermore, controlled Stable Diffusion holdout collapses ResNet-50 paired recall from $96.3\%$ to $13.7\%$, and fine-detail degradations across 53 perturbation conditions push standalone balanced accuracy toward $0.50$.
+
+Third, we formalize reliability-weighted multi-specialist evidence fusion (M7), validation-calibrated four-dimensional confidence estimation (M9: prediction, evidence, system, and safety-capped decision confidence), data-only explainability (M10), programmatic anti-hallucination reasoning verification (M11), provenance-stamped reporting (M12), and full-stack web delivery through a seven-app Django REST Framework API (M13) and a fourteen-page React 18 interface (M14). Across sixteen deterministic fault-injection scenarios ($16/16$ passes, $135$ ledger-verified sentences, zero ungrounded claims, $60.02$\,ms mean orchestration latency), 85 automated cross-tier tests, six live User Acceptance Tests, and a $2{,}700$-case nine-track governance benchmark, cross-paradigm multi-specialist ($K=3$) fusion reduces silent erroneous verdicts to $3.00\%$ on clean ArtiFact ($95.31\%$ selective accuracy), $1.33\%$ on 140k Faces ($97.37\%$ selective accuracy), $3.00\%$ on Synthbuster ($93.92\%$ reduction), $22.33\%$ on FairFace ($72.08\%$ reduction), and $33.33\%$ on unseen DiFF ($32.43\%$--$43.82\%$ reduction), while eliminating $48.67\%$ to $100.00\%$ of silent degradation errors.
+
+\vspace{4pt}
+{\raggedright\noindent\textbf{Keywords:} Synthetic Face Forensics, Deepfake Detection, Cross-Generator Generalization, Diffusion Models, Uncertainty Calibration, Multi-Specialist Evidence Fusion, Auditable Digital Forensics.\par}
+}
+
+% ---------------------------- TABLE OF CONTENTS ---------------------------
+\clearpage
+\tableofcontents
+
+% ----------------------------- LIST OF FIGURES ----------------------------
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+% ----------------------------- LIST OF TABLES -----------------------------
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables

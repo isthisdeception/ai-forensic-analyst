@@ -1,0 +1,169 @@
+% ==============================================================================
+% Chapter 2: Background
+% ==============================================================================
+\chapter{Background}
+
+A rigorous engineering solution for synthetic face verification requires a thorough examination of how generative models imprint spatial and spectral traces, why supervised classifiers lose discriminative fidelity across unseen paradigms and external camera domains, and how existing forensic prototypes handle uncertainty and explainability. This chapter introduces our systematic literature review scope, synthesizes 44 peer-reviewed studies alongside foundational dataset works across five thematic sub-fields, compares existing forensic frameworks in structured multi-attribute tables, and distills the concrete research gaps that motivate the proposed AI Forensic Analyst.
+
+\section{Introduction}
+\label{sec:ch2_intro}
+
+Over the past six years, synthetic media detection research has evolved alongside dramatic shifts in generative image modeling, as surveyed by Croitoru et al.\ \cite{Croitoru_2026}. Initial detection frameworks developed between 2019 and 2022 targeted first- and second-generation GAN portraits, exploiting spatial checkerboard patterns from transposed convolutions \cite{Guarnera_2020} or quantized frequency-band irregularities \cite{Giudice_2021}. Beginning in 2023, however, latent and denoising diffusion models transformed synthetic facial media by generating high-resolution portraits via iterative score-based denoising from Gaussian noise \cite{Bammey_2024,Cheng_2024}. Because iterative denoising omits GAN upsampling layers altogether, classifiers calibrated on GAN benchmarks suffer steep accuracy drops when confronted with diffusion-synthesized faces.
+
+To build a transparent, reproducible literature foundation without relying on unverified secondary summaries, we examined 44 peer-reviewed research articles and surveys published between 2020 and 2026 together with four foundational dataset publications \cite{Rahman_2023,Xhlulu_2020,Karras_2019,Karkkainen_2021}. Studies were selected through structured Boolean queries spanning synthetic face detection, GAN and diffusion forensics, cross-generator generalization, demographic fairness, compression robustness, explainability, and predictive uncertainty calibration, while excluding purely temporal audio-visual lip-sync trackers and non-visual modalities outside static portrait verification.
+
+Broad historical surveys confirm both the rapid growth of the field and a persistent synthesis gap across the GAN-to-diffusion transition. Malik et al.\ \cite{Malik_2022} and Heidari et al.\ \cite{Heidari_2023} cataloged convolutional, recurrent, and hybrid deepfake detectors across early image and video benchmarks, while Gragnaniello et al.\ \cite{Gragnaniello_2022} formalized an influential taxonomy separating spatial, spectral, and learned GAN forensic features. Subsequent reviews by Dang and Nguyen \cite{Dang_2023} and Edwards et al.\ \cite{Edwards_2024} expanded dataset and manipulation taxonomies through early diffusion pipelines, and Croitoru et al.\ \cite{Croitoru_2026} demonstrated empirically that modern detectors still lose more than $30\%$ ROC-AUC on unseen diffusion and talking-face generators, calling specifically for calibrated uncertainty and modular fusion.
+
+\section{Literature Review}
+\label{sec:ch2_litreview}
+
+We organize our technical review of the literature across five complementary themes: (1) frequency-domain and convolutional trace forensics, (2) spatial CNNs, Vision Transformers, and cross-domain representation learning, (3) physiological biometrics, diffusion reconstruction error, and proactive provenance, (4) demographic bias, compression robustness, and uniform evaluation benchmarks, and (5) similar forensic applications, uncertainty calibration, and system governance.
+
+\subsection{Frequency-Domain, Spectral, and Convolutional Trace Forensics}
+\label{subsec:ch2_freq}
+
+As Gragnaniello et al.\ \cite{Gragnaniello_2022} established, signal-processing forensic methods analyze mathematical regularities introduced by upsampling kernels or iterative denoising schedules rather than relying solely on end-to-end spatial feature extraction. Because spectral statistics map directly onto well-defined physical transforms, they offer strong intrinsic interpretability when undisturbed by heavy re-encoding.
+
+Within GAN portrait forensics, Guarnera et al.\ \cite{Guarnera_2020} modeled local pixel neighborhood dependencies via an Expectation-Maximization (EM) algorithm to extract convolutional traces across five GAN architectures (GDWCT, StarGAN, AttGAN, StyleGAN, and StyleGAN2) alongside CelebA authentic faces. Their results showed that transposed-convolution upsampling operators embed separable generator fingerprints capable of supporting both binary detection and generator attribution. Extending spectral inspection into block transform space, Giudice et al.\ \cite{Giudice_2021} fitted Laplace beta distributions to $8\times 8$ Discrete Cosine Transform (DCT) alternating-current coefficients, achieving fast, training-free multi-GAN detection with direct frequency-band interpretability. Nevertheless, Alkishri et al.\ \cite{Alkishri_2024} subsequently demonstrated that targeted GAN fingerprint removal perturbations degrade trace-reliant classifiers substantially, proving that single-channel spectral traces are vulnerable to deliberate counter-forensic laundering as well as routine lossy compression.
+
+Because diffusion generators synthesize images through iterative denoising rather than single-pass transposed convolutions, GAN trace extractors fail to generalize directly to diffusion outputs. Addressing diffusion spectral signatures specifically, Bammey \cite{Bammey_2024} introduced Synthbuster, an unsupervised signal-processing pipeline that applies cross-difference high-pass residual filtering followed by Fast Fourier Transform (FFT) spectral peak inspection across nine open and commercial diffusion models (DALL-E~2, DALL-E~3, Stable Diffusion v1.3, v1.4, v2, and XL, GLIDE, Midjourney~v5, and Adobe Firefly) paired with RAISE camera photographs. While Synthbuster avoids supervised training-set bias, its reliance on periodic high-frequency peaks leaves it sensitive to JPEG re-compression and uncalibrated for GAN faces.
+
+To combine spectral sensitivity with learned spatial representations, Guo et al.\ \cite{Guo_2024} proposed Space-Frequency Interactive Convolution (SFIConv) paired with Multichannel Constrained Separable Convolution (MCSConv), achieving $96.47\%$ ROC-AUC on low-quality FaceForensics++ videos yet dropping to $71.0\%$ ROC-AUC under zero-shot transfer to Celeb-DF. More recently, Yan et al.\ \cite{Yan_2026} coupled four-subband Discrete Wavelet Transform (DWT) window tiling with phase-only FFT attention across 65 generative models, reaching $92.1\%$ mean accuracy on general synthesis subsets while documenting severe degradation to $44.1\%$--$52.1\%$ on facial swapping subsets and $54.6\%$--$60.8\%$ on social-media compressed subsets.
+
+\subsection{Spatial-Domain CNNs, Vision Transformers, and Cross-Generator Transfer}
+\label{subsec:ch2_spatial}
+
+Supervised spatial-domain deep learning remains the predominant methodology in facial forgery detection \cite{Heidari_2023}. Early comparative investigations benchmarked off-the-shelf convolutional backbones on small, single-distribution corpora: Taeb and Chi \cite{Taeb_2022} compared VGG19, DenseNet-121, custom CNNs, and PCA/SVM pipelines on an augmented real-and-fake face split, reporting approximately $95\%$ intra-dataset accuracy for VGG19 without external validation, while Safwat et al.\ \cite{Safwat_2024} combined GAN feature extraction with ResNet classification on only $2{,}041$ images. Targeting social-media compression on GAN imagery, Preeti et al.\ \cite{Preeti_2023} explored an initial GAN-based classifier that Sharma et al.\ \cite{Sharma_2025} expanded into a multi-classifier ensemble improving resilience to social-platform re-encoding, though diffusion models and external real-face distributions remained untested. Similarly, the Face Deepfake Detection Challenge organized by Guarnera et al.\ \cite{Guarnera_2022} standardized multi-GAN benchmarking and highlighted EfficientNet's strong in-domain performance, yet remained restricted to GAN-era facial synthesis.
+
+Systematic cross-dataset evaluations expose how rapidly supervised spatial classifiers degrade outside their training distribution. Khan and Dang-Nguyen \cite{Khan_2024} evaluated eight supervised CNN backbones alongside two self-supervised Vision Transformers initialized with DINO and CLIP across four manipulation benchmarks (FaceForensics++, CelebDF-V2, DFDC, and FakeAVCeleb). Although intra-dataset accuracy consistently exceeded $95\%$, cross-dataset accuracy plunged to $60\%$--$70\%$, demonstrating that training corpus diversity and pretraining representation quality govern transferability far more strongly than convolutional depth alone. In the diffusion domain, Cheng et al.\ \cite{Cheng_2024} constructed the Diffusion Facial Forgery (DiFF) benchmark containing more than $500{,}000$ synthetic portraits across 13 diffusion methods spanning text-to-image, image-to-image, face editing, and face swapping, showing that conventional binary detectors fell below $30\%$ accuracy before introducing edge-graph regularization. Exploring patch-tokenized transformers, Arshed et al.\ \cite{Arshed_2024} trained a patch-wise multiclass ViT on a $36{,}000$-image split covering StyleGAN2 and Stable Diffusion, reporting $99.90\%$ F1 in-distribution without cross-dataset testing or attention faithfulness checks. For fine-grained attribution, Guarnera et al.\ \cite{Guarnera_2024} cascaded ResNet-101 classifiers across three hierarchical levels (authenticity, GAN-versus-diffusion paradigm, and specific generator) on a proprietary $83{,}000$-image dataset, exceeding $97\%$ intra-corpus accuracy while propagating Level-1 errors without external cross-dataset verification.
+
+Recent representation-learning frameworks attempt to strip generator-specific shortcuts via orthogonal decomposition, vision-language alignment, or low-level operator gating. Meng et al.\ \cite{Meng_2024} designed the Artifact Purification Network (APN), integrating Hermitian-symmetric DFT band proposals, orthogonal spatial basis separation, and mutual-information minimization to reach $80.4\%$ cross-generator accuracy on GenImage, albeit without JPEG stress testing or facial demographic audits. Wu et al.\ \cite{Wu_2026} proposed LASTED, aligning main authenticity supervision with ClipCap domain captions via bidirectional contrastive learning to achieve $0.913$--$0.974$ average precision across four general synthesis benchmarks while recording its weakest subset performance ($0.873$ AP) on facial deepfakes. Complementing heavy foundation models, Shen and Tian \cite{Shen_2026} introduced PORI-Gate, a compact $11.77$M-parameter ResNet-18 architecture that dynamically gates color-quantization, low-bit-plane, and JPEG-residual probes across 38 subsets ($92.86\%$ mean accuracy), while candidly reporting sharp drops on Improved-Diffusion ($60.38\%$) and threshold-shifted DDPM subsets ($76.37\%$ fixed-threshold accuracy despite $90.16\%$ ROC-AUC).
+
+\subsection{Biometric Traits, Diffusion Reconstruction, and Proactive Watermarking}
+\label{subsec:ch2_biometric}
+
+Beyond pure spatial or Fourier classification, researchers have investigated anatomical consistency, generative manifold reconstruction, pixel-level mask regression, and proactive media provenance. Pasquini et al.\ \cite{Pasquini_2023} combined GAN latent inversion with facial biometric trait analysis to expose identity-level synthetic anomalies. Focusing on ocular geometry, Xue et al.\ \cite{Xue_2023} developed GLFNet, a dual-branch architecture fusing localized iris-color and pupil-shape descriptors with global ResNeSt residuals on CelebA-HQ. For dense spatial localization, Huang et al.\ \cite{Huang_2022} proposed FakeLocator, pairing a DeepLabv3-ResNet101 encoder-decoder with face-parsing attention to predict gray-scale fakeness maps across seven GANs ($0.9846$ ROC-AUC on FaceForensics++). However, as Melnik et al.\ \cite{Melnik_2024} documented for alias-free StyleGAN3 synthesis based on foundational StyleGAN advances by Karras et al.\ \cite{Karras_2019}, and as Abbas and Taeihagh \cite{Abbas_2026} showed with hybrid latent-diffusion IC-DGAN facial expression editing, newer generative pipelines increasingly preserve realistic iris geometry and seamless skin boundaries.
+
+Reconstruction-error approaches instead probe how closely a query image lies to a learned diffusion manifold. Zeng et al.\ \cite{Zeng_2025} extracted latent diffusion reconstruction error features for synthetic face identification, demonstrating conceptual feasibility while noting high multi-step denoising latency. Outside facial forensics, Cho et al.\ \cite{Cho_2026} applied context-aware diffusion inpainting to industrial surface synthesis, underscoring how localized diffusion masks blend imperceptibly into surrounding authentic pixels.
+
+In an adjacent operational paradigm, proactive authentication alters images prior to publication rather than inspecting unwatermarked uploads post hoc. Nadimpalli and Rattani \cite{Nadimpalli_2024} embedded GAN-based visible watermarks to enable proactive deepfake verification, while Ghani et al.\ \cite{Ghani_2024} and Ul Ghani et al.\ \cite{Ul_Ghani_2024} coupled GAN synthesis with blockchain ledgers to protect biometric templates inside distributed recognition networks. While valuable within cooperative publishing ecosystems, proactive watermarks and closed blockchains cannot authenticate unwatermarked images encountered in reactive digital forensics.
+
+\subsection{Demographic Fairness, Post-Processing Robustness, and Uniform Benchmarks}
+\label{subsec:ch2_fairness}
+
+Large-scale fairness audits and standardized retraining benchmarks demonstrate that low-level dataset shortcuts and demographic imbalances routinely distort standalone detector claims. Altamimi et al.\ \cite{Altamimi_2026} audited ResNet-101, EfficientNet-B4, and Xception across GAN and diffusion faces, revealing that a zero-learning statistical audit using basic photometric features achieved $85\%$ accuracy due to benchmark bias, while EfficientNet-B4 dropped to $86.75\%$ on diffusion faces. Transferring $65.3$ million facial attribute labels across five manipulation corpora, Xu et al.\ \cite{Xu_2024} proved using imbalance-corrected fairness metrics that both demographic attributes (race, age, gender) and non-demographic capture conditions trigger severe detector bias, motivating demographic audit corpora such as FairFace introduced by K{\"a}rkk{\"a}inen and Joo \cite{Karkkainen_2021} and multi-generator benchmarks such as ArtiFact curated by Rahman et al.\ \cite{Rahman_2023} alongside FFHQ/StyleGAN splits compiled by Xhlulu \cite{Xhlulu_2020}.
+
+Evaluating 22 pretrained checkpoints of six diffusion detectors across $40{,}000$ DiffSynFace portraits paired with FairFace, CelebA-HQ, and Adience, Panda et al.\ \cite{Panda_2026} uncovered widespread fixed-threshold miscalibration, where checkpoints achieved $81.5\%$ average precision yet collapsed to $50.0\%$ binary accuracy due to cross-domain logit shift. Addressing regional demographic representation, Reza et al.\ \cite{Reza_2026} proposed ARC-Net (EfficientNet-B0 with residual and attention blocks), lowering authentic false positives on Bangladeshi portraits from $22.0\%$ to $10.0\%$ and quantifying Grad-CAM localization overlap ($0.8396$ mean IoU), though without diffusion or compression stress testing. Under uniform retraining of 11 detectors across seven datasets ($644$ total runs), Deng et al.\ \cite{Deng_2024} showed that every retrained detector dropped to $51.2\%$--$60.5\%$ average ROC-AUC on an independent human-vetted test set and degraded sharply under noise and JPEG compression.
+
+\FloatBarrier
+\subsection{Similar Applications, Uncertainty Calibration, and Comparative Analysis}
+\label{subsec:ch2_similar}
+
+Only a small fraction of prior work examines interactive forensic applications, predictive uncertainty calibration, or selective abstention. Silva et al.\ \cite{Silva_2022} designed an explainable hierarchical ensemble combining Xception and EfficientNet-B3 with weakly supervised attention cropping/dropping, Grad-CAM region isolation, and secondary 2D DFT and DCT inspection; while achieving $92.20\%$ accuracy on DFDC, their pipeline dropped to $72.73\%$ on unconstrained WildDeepfake videos and showed that $60\%$ of errors fell just below the $0.50$ probability cutoff without an abstention state. Building an interactive judicial web prototype with Django and a pretrained ViT, Hydara et al.\ \cite{Hydara_2024} attempted to suppress courtroom false positives by raising the decision threshold to $80\%$--$85\%$, which caused synthetic face recall to collapse to $18\%$.
+
+Three recent methodological studies explore out-of-distribution (OOD) rejection and probability calibration inside neural pipelines. Maiano et al.\ \cite{Maiano_2026} attached reconstruction- and attention-residual Abnormality modules to U-Net and Tiny DeiT backbones on an $82{,}000$-image continual benchmark, reaching $91.6\%$--$93.77\%$ OOD AUROC on content shifts while observing drops to $60.14\%$--$63.35\%$ and ViT attention collapse on unseen generator groups. Jin et al.\ \cite{Jin_2025} proposed PE-DD, pairing four Packed-Ensembles CNN estimators with Steganalysis-Rich Model (SRM) filters to achieve $0.005$--$0.020$ in-domain ECE and strong Brier scores across unseen benchmarks, though ECE degraded six- to ten-fold under heavy compression and binary labels were still forced on every sample. Fatima et al.\ \cite{Fatima_2026} combined semantic and SRM streams with worst-of-$K$ counter-forensic red-teaming and test-time defense ($\text{ECE}\le 0.0196$), but evaluated only $240$ held-out diffusion pairs without GAN or cross-dataset baselines.
+
+To present a clear, non-cramped comparative synthesis across all 28 primary detection and forensic system studies in our corpus, Table~\ref{tab:lit_part1} first compares 14 legacy GAN, spectral, biometric, and early cross-dataset detection methods, while Table~\ref{tab:lit_part2} compares 14 diffusion-era, foundation-model, calibrated, and forensic application frameworks.
+
+\begin{table}[!htb]
+\centering
+\caption{Comparative analysis of GAN-era, spectral, physiological, and early cross-dataset face detection studies (Part 1 of 2).}
+\label{tab:lit_part1}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.19in} r P{1.18in} P{0.68in} c c P{0.70in} Y@{}}
+\toprule
+\textbf{Study} & \textbf{Year} & \textbf{Method / Architecture} & \textbf{Domain} & \textbf{DM} & \textbf{Cross} & \textbf{Cal./Abst.} & \textbf{Key Reported Finding \& Limitation} \\
+\midrule
+Guarnera et al.\ \cite{Guarnera_2020} & 2020 & EM conv.\ trace extractor & Trace & No & No & No / No & Separates 5 GANs; fails on diffusion \\
+Giudice et al.\ \cite{Giudice_2021} & 2021 & $8\times 8$ DCT Laplace beta & Freq. & No & No & No / No & Training-free GAN rules; JPEG-fragile \\
+Taeb \& Chi \cite{Taeb_2022} & 2022 & VGG19, DenseNet, SVM & Spatial & No & No & No / No & $\approx 95\%$ small-split acc.; no OOD test \\
+Guarnera et al.\ \cite{Guarnera_2022} & 2022 & Face DFDC benchmark & Spat./Fr. & No & No & No / No & EfficientNet leads GANs; no diffusion \\
+Huang et al.\ \cite{Huang_2022} & 2022 & FakeLocator (DeepLabv3) & Spat./Tr. & No & Part. & No / No & $0.9846$ FF++ AUC; needs parsing masks \\
+Silva et al.\ \cite{Silva_2022} & 2022 & Hier.\ CNN + WS-DAN + DFT & Hybrid & No & Yes & Marg.\ / No & $92.2\%$ DFDC vs.\ $72.7\%$ WildDeepfake \\
+Pasquini et al.\ \cite{Pasquini_2023} & 2023 & GAN inversion + biometrics & Biomet. & No & No & No / No & Identity trait cues; GAN-only scope \\
+Xue et al.\ \cite{Xue_2023} & 2023 & GLFNet (iris + ResNeSt) & Bio.+Sp. & No & No & No / No & Ocular fusion on CelebA-HQ; no DM \\
+Preeti et al.\ \cite{Preeti_2023} & 2023 & Social-media GAN CNN & Spatial & No & No & No / No & Single-dataset GAN prototype \\
+Khan \& Dang-Nguyen \cite{Khan_2024} & 2024 & 8 CNNs + DINO/CLIP ViT & Spatial & No & Yes & No / No & $>95\%$ ID drops to $60\%$--$70\%$ OOD \\
+Safwat et al.\ \cite{Safwat_2024} & 2024 & Hybrid GAN + ResNet & Spatial & No & No & No / No & Tested on $2{,}041$ images; no OOD \\
+Alkishri et al.\ \cite{Alkishri_2024} & 2024 & GAN fingerprint removal & Spat./Tr. & No & No & No / No & Fingerprint removal fools detectors \\
+Guo et al.\ \cite{Guo_2024} & 2024 & SFIConv + MCSConv CNN & Sp.-Freq & No & Yes & No / No & $96.5\%$ FF++ LQ vs.\ $71.0\%$ Celeb-DF \\
+Sharma et al.\ \cite{Sharma_2025} & 2025 & Multi-CNN ensemble & Spatial & No & No & No / No & Compression-resilient on GANs only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Comparative analysis of diffusion-era, foundation-model, calibrated, and forensic application studies (Part 2 of 2).}
+\label{tab:lit_part2}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.19in} r P{1.18in} P{0.68in} c c P{0.70in} Y@{}}
+\toprule
+\textbf{Study} & \textbf{Year} & \textbf{Method / Architecture} & \textbf{Domain} & \textbf{DM} & \textbf{Cross} & \textbf{Cal./Abst.} & \textbf{Key Reported Finding \& Limitation} \\
+\midrule
+Bammey \cite{Bammey_2024} & 2024 & Synthbuster FFT peaks & Freq. & Yes & No & No / No & Training-free on 9 DMs; JPEG-sensitive \\
+Guarnera et al.\ \cite{Guarnera_2024} & 2024 & 3-level hier.\ ResNet-101 & Hierarch. & Yes & No & No / No & $>97\%$ acc.; closed 83k corpus \\
+Arshed et al.\ \cite{Arshed_2024} & 2024 & Patch-wise 4-class ViT & Spatial & Yes & No & No / No & $99.9\%$ ID F1 on 2 gens; no OOD test \\
+Cheng et al.\ \cite{Cheng_2024} & 2024 & Edge-graph reg.\ (DiFF) & Graph & Yes & No & No / No & Baselines $<30\%$ acc.\ on 13 DMs \\
+Hydara et al.\ \cite{Hydara_2024} & 2024 & Judicial ViT + Django UI & Spatial & No & No & Cut.\ / No & $80\%$ cutoff drops recall to $18\%$ \\
+Meng et al.\ \cite{Meng_2024} & 2024 & APN (DFT + orthog.\ MI) & Hybrid & Yes & Yes & No / No & $80.4\%$ GenImage; no JPEG/face audit \\
+Zeng et al.\ \cite{Zeng_2025} & 2025 & Latent DM reconstr.\ error & Reconstr. & Yes & No & No / No & Feasible residual; high DM latency \\
+Jin et al.\ \cite{Jin_2025} & 2025 & PE-DD (Packed-Ens.+SRM) & Sp.-Freq & Yes & Yes & ECE / No & $0.005$--$0.020$ ID ECE; no abstention \\
+Altamimi et al.\ \cite{Altamimi_2026} & 2026 & ResNet, EffNet, Xception & Spatial & Yes & No & No / No & $85\%$ zero-learning dataset bias \\
+Maiano et al.\ \cite{Maiano_2026} & 2026 & U-Net/DeiT + Abnorm.\ OOD & Hyb.+OOD & Part. & Yes & No / OOD & ViT attention collapses on gen.\ shift \\
+Fatima et al.\ \cite{Fatima_2026} & 2026 & Two-stream + worst-$K$ TTD & Sp.-Freq & Yes & No & ECE / AURC & $\text{ECE}\le 0.0196$ on small $n=240$ split \\
+Yan et al.\ \cite{Yan_2026} & 2026 & DWT tiling + FFT phase & Dual-Fr. & Yes & Yes & No / No & $92.1\%$ mAcc vs.\ $44\%$--$52\%$ face-swap \\
+Wu et al.\ \cite{Wu_2026} & 2026 & LASTED CLIP contrastive & Vis.-Lang & Yes & Yes & No / No & Weakest AP ($0.873$) on face deepfakes \\
+Shen \& Tian \cite{Shen_2026} & 2026 & PORI-Gate 3-op.\ fusion & Trace/Gate & Yes & Yes & Diag.\ / No & Severe score shift on DDPM ($76.4\%$) \\
+Reza et al.\ \cite{Reza_2026} & 2026 & ARC-Net (EffNet-B0+att.) & Spatial & No & Yes & Brier / No & Cuts BD real FPR to $10\%$; no DM/JPEG \\
+\midrule
+\textbf{Proposed System} & \textbf{2026} & \textbf{18-Module AI Forensic Analyst ($K=3$ CNN+ViT)} & \textbf{Multi-Ev.\ System} & \textbf{Yes} & \textbf{Yes} & \textbf{4D Cal.\ + 4-Way Abst.} & \textbf{Open 5-corpus benchmark; cuts wrong verdicts up to 93.9\%; zero hallucinations} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\section{Gap Analysis}
+\label{sec:ch2_gaps}
+
+Examining Tables~\ref{tab:lit_part1} and \ref{tab:lit_part2} alongside the benchmark audits of Deng et al.\ \cite{Deng_2024}, Xu et al.\ \cite{Xu_2024}, Panda et al.\ \cite{Panda_2026}, and Croitoru et al.\ \cite{Croitoru_2026} reveals five critical research and engineering gaps that directly shape our system design:
+
+\begin{enumerate}
+  \item \textbf{Cross-Paradigm Generalization Collapse:} Detectors trained on GAN upsampling or single-corpus artifacts degrade severely on unseen diffusion models \cite{Cheng_2024,Yan_2026}, yet very few works isolate pure unseen-generator failure from camera-pipeline shift using controlled leave-one-generator-out splits alongside multi-backbone comparators.
+  \item \textbf{Authentic Demographic and Domain Shortcut Bias:} Supervised spatial models memorize studio training-set statistics \cite{Altamimi_2026,Xu_2024} and misclassify external authentic portraits at alarming rates, yet demographic false-positive auditing on open-license corpora \cite{Karkkainen_2021} is rarely integrated with architectural mitigation.
+  \item \textbf{Asymmetric Post-Processing Logit Shift:} Lossy JPEG compression, Gaussian blur, noise, and downscaling destroy high-frequency cues \cite{Bammey_2024,Giudice_2021} and shift raw fake probabilities upward \cite{Shen_2026,Panda_2026}, turning degraded authentic photos into high-confidence false accusations when physical image quality is ignored.
+  \item \textbf{Uncalibrated Softmax Scores Without Principled Abstention:} Existing judicial prototypes \cite{Hydara_2024} and calibrated ensembles \cite{Jin_2025} still force binary outputs or suffer catastrophic recall loss under naive probability cutoffs, lacking a multi-dimensional confidence model that couples neural calibration with physical collector health and inter-specialist consensus.
+  \item \textbf{Absence of Trust-Bounded, Hallucination-Free Forensic Governance:} No reviewed study enforces programmatic isolation between pixel-reading collectors and an image-blind four-way decision engine backed by immutable evidence identifiers (\texttt{EVxxxxxx}) and deterministic sentence-level claim verification.
+\end{enumerate}
+
+Table~\ref{tab:gap_mapping} maps each identified literature gap directly to its corresponding empirical and architectural resolution in this thesis.
+
+\begin{table}[!htb]
+\centering
+\caption{Synthesis of prioritized research gaps and their resolution in the proposed AI Forensic Analyst.}
+\label{tab:gap_mapping}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}P{1.32in} P{1.55in} Y@{}}
+\toprule
+\textbf{Research Gap} & \textbf{Representative Citations} & \textbf{Resolution in Proposed Thesis Methodology} \\
+\midrule
+Cross-paradigm unseen-generator drop & \cite{Khan_2024,Cheng_2024,Yan_2026,Croitoru_2026} & Controlled Stable Diffusion LOGO holdout, 4-corpus external evaluation, and cross-paradigm CNN + ViT ($K=3$) specialist fusion (M4, M7). \\
+Authentic domain \& demographic bias & \cite{Altamimi_2026,Xu_2024,Karkkainen_2021,Reza_2026} & Strictly open-license 5-dataset benchmark with $10{,}000$-image FairFace audit and opposing-bias CNN/ViT consensus gating. \\
+Compression \& blur logit drift & \cite{Giudice_2021,Bammey_2024,Guo_2024,Shen_2026} & 53-condition robustness suite plus M2 quality gates and M3 compression, noise, and FFT reliability grading that cap $C_{\text{dec}}$. \\
+Uncalibrated binary probability forcing & \cite{Silva_2022,Hydara_2024,Jin_2025,Panda_2026} & Validation-bin calibrated 4D confidence ($C_{\text{pred}}, C_{\text{ev}}, C_{\text{sys}}, C_{\text{dec}}$) in M9 feeding M8 four-way verdicts (\textit{Real}, \textit{Fake}, \textit{Inconclusive}, \textit{Unknown}). \\
+Opaque pipelines \& unverified claims & \cite{Guarnera_2024,Altamimi_2026,Maiano_2026} & Strict Trust Boundary A/B separation, append-only M5 ledger, data-only M10 XAI, and M11 \texttt{verify\_sentence()} anti-hallucination checks. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\section{Summary}
+\label{sec:ch2_summary}
+
+This chapter synthesized 44 peer-reviewed publications and foundational datasets spanning spectral trace analysis, spatial CNNs and Vision Transformers, physiological and reconstruction forensics, fairness and robustness audits, and uncertainty calibration. Across all reviewed paradigms, standalone binary classifiers exhibit severe vulnerability to unseen diffusion generators, external authentic portrait distributions, and lossy post-processing, while existing interactive prototypes lack calibrated multi-dimensional abstention and verifiable evidentiary provenance. Chapter~3 translates these five research gaps directly into the requirement specification, trust-bounded eighteen-module architecture, mathematical fusion and confidence equations, and specialist training methodology of the AI Forensic Analyst.

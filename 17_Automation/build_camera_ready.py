@@ -28,15 +28,21 @@ BIB_PATH = ROOT / "15_Writing" / "references" / "references.bib"
 ASSETS_DIR = ROOT / "09_Figures" / "assets"
 
 JOURNAL_FIGS = [
-    "FIG0011_v1.pdf",
+    "FIG0011a_v1.pdf",
+    "FIG0011b_v1.pdf",
     "FIG0015_v1.pdf",
-    "FIG0016_v1.pdf",
+    "FIG0016a_v1.pdf",
+    "FIG0016b_v1.pdf",
+    "FIG0016c_v1.pdf",
     "FIG0018_v1.pdf",
     "FIG0019_v1.pdf",
     "FIG0020_v1.pdf",
+    "FIG0027_v1.pdf",
+    "FIG0028_v1.pdf",
     "FIG0031_v1.pdf",
     "FIG0033_v1.pdf",
     "FIG0034_v1.pdf",
+    "FIG0035_working_procedure_v1.pdf",
 ]
 
 FORBIDDEN_JARGON_RE = re.compile(

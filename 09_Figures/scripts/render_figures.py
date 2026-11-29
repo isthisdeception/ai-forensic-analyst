@@ -258,6 +258,47 @@ def render_fig0011() -> None:
     save_fig(fig, "FIG0011")
 
 
+def render_fig0011a() -> None:
+    """Standalone Calibration Reliability Curve (split from FIG0011a for single-column journal)."""
+    rows = [r for r in read_csv("08_Evaluation/EVAL0001/reliability.csv") if r["split"] == "test" and int(r["count"]) > 0]
+    summ = {r["split"]: r for r in read_csv("08_Evaluation/EVAL0001/calibration_summary.csv")}["test"]
+    xs = [float(r["mean_confidence"]) for r in rows]
+    ys = [float(r["fraction_positive"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(6.0, 3.6))
+    ax.plot([0, 1], [0, 1], "--", color=PALETTE["gray"], lw=1.3, label="Perfect calibration")
+    ax.plot(
+        xs,
+        ys,
+        "o-",
+        color=PALETTE["slate"],
+        lw=1.9,
+        ms=5.5,
+        label=f"Baseline ResNet-50 (ECE = {float(summ['ece']):.4f}, MCE = {float(summ['mce']):.4f})",
+    )
+    ax.set_xlabel("Mean predicted P(fake)")
+    ax.set_ylabel("Observed fraction fake")
+    ax.set_xlim(-0.03, 1.03)
+    ax.set_ylim(-0.03, 1.05)
+    ax.set_title("Calibration Reliability Curve on ArtiFact Test Split (n = 7,505)", fontsize=10, fontweight="bold")
+    ax.legend(loc="upper left", fontsize=8.5)
+    save_fig(fig, "FIG0011a")
+
+
+def render_fig0011b() -> None:
+    """Standalone Predicted Probability Bin Sample Count Histogram (split from FIG0011b for journal)."""
+    rows = [r for r in read_csv("08_Evaluation/EVAL0001/reliability.csv") if r["split"] == "test" and int(r["count"]) > 0]
+    xs = [float(r["mean_confidence"]) for r in rows]
+    cnts = [int(r["count"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(6.0, 3.0))
+    ax.bar(xs, cnts, width=0.055, color=PALETTE["slate"], alpha=0.82, edgecolor="#154360", linewidth=0.6)
+    ax.set_xlabel("Mean predicted P(fake)")
+    ax.set_ylabel("Sample count (log scale)")
+    ax.set_xlim(-0.04, 1.04)
+    ax.set_yscale("log")
+    ax.set_title("Sample Count per Predicted Probability Bin on ArtiFact Test Split (n = 7,505)", fontsize=10, fontweight="bold")
+    save_fig(fig, "FIG0011b")
+
+
 def render_fig0012() -> None:
     rows = [r for r in read_csv("08_Evaluation/EVAL0001/confidence_distribution.csv") if r["split"] == "test" and int(r["count"]) > 0 and int(r["bin"]) >= 0]
     conf = [float(r["mean_confidence"]) for r in rows]
@@ -376,6 +417,62 @@ def render_fig0016() -> None:
     fig.supylabel("Score (0-1)", fontsize=10, x=0.015)
     fig.subplots_adjust(hspace=0.60, wspace=0.14, top=0.94, bottom=0.09, left=0.065, right=0.985)
     save_fig(fig, "FIG0016")
+
+
+def _render_fig0016_row(row_idx: int, fig_num: int, out_id: str) -> None:
+    """Render a 1x5 perturbation row figure with subpanel labels ({fig_num}a)-({fig_num}e)."""
+    rows = [r for r in read_csv("08_Evaluation/EVAL0001/robustness/robustness_metrics.csv") if r["perturbation"] != "clean"]
+    clean = [r for r in read_csv("08_Evaluation/EVAL0001/robustness/robustness_metrics.csv") if r["perturbation"] == "clean"][0]
+    by_p: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in rows:
+        by_p[r["perturbation"]].append(r)
+    perts = sorted(by_p)[row_idx * 5 : (row_idx + 1) * 5]
+    pretty = {
+        "brightness_down": "Brightness Down",
+        "brightness_up": "Brightness Up",
+        "center_crop": "Center Crop",
+        "contrast_down": "Contrast Down",
+        "contrast_up": "Contrast Up",
+        "desaturate": "Desaturate",
+        "gaussian_blur": "Gaussian Blur",
+        "gaussian_noise": "Gaussian Noise",
+        "jpeg": "JPEG Quality",
+        "low_quality_upload": "Low-Quality Upload",
+        "occlusion": "Occlusion",
+        "oversaturate": "Oversaturate",
+        "resolution": "Downscaling",
+        "rotation": "Rotation (deg)",
+        "upscaling": "Upscaling",
+    }
+    fig, axes = plt.subplots(1, 5, figsize=(13.2, 2.85), sharey=True)
+    for idx, (ax, p) in enumerate(zip(axes.flat, perts)):
+        panel_lbl = f"{fig_num}{chr(ord('a') + idx)}"
+        seq = sorted(by_p[p], key=lambda x: int(x["rank"]))
+        lvls = [r["level"].replace("_", "/q") if p == "low_quality_upload" else r["level"] for r in seq]
+        ax.plot(lvls, [float(r["balanced_accuracy"]) for r in seq], "o-", color=PALETTE["slate"], lw=1.6, ms=4.8, label="Bal. Acc.")
+        ax.plot(lvls, [float(r["roc_auc"]) for r in seq], "s--", color=PALETTE["teal"], lw=1.6, ms=4.8, label="ROC-AUC")
+        ax.axhline(float(clean["balanced_accuracy"]), color=PALETTE["gray"], ls=":", lw=1.0)
+        ax.set_title(f"({panel_lbl}) {pretty.get(p, p)}", fontsize=9.0, fontweight="bold", pad=6)
+        ax.set_ylim(0.45, 1.0)
+        ax.tick_params(axis="x", labelrotation=28, labelsize=7.8)
+        for lbl in ax.get_xticklabels():
+            lbl.set_ha("right")
+    axes[0].set_ylabel("Score (0-1)", fontsize=9.2)
+    axes[0].legend(fontsize=7.6, loc="lower left")
+    fig.subplots_adjust(wspace=0.14, top=0.86, bottom=0.22, left=0.055, right=0.99)
+    save_fig(fig, out_id)
+
+
+def render_fig0016a() -> None:
+    _render_fig0016_row(0, 8, "FIG0016a")
+
+
+def render_fig0016b() -> None:
+    _render_fig0016_row(1, 9, "FIG0016b")
+
+
+def render_fig0016c() -> None:
+    _render_fig0016_row(2, 10, "FIG0016c")
 
 
 def render_fig0017() -> None:
@@ -899,12 +996,310 @@ def render_fig0034() -> None:
     save_fig(fig, "FIG0034")
 
 
+def render_fig0035_working_procedure() -> None:
+    """General End-to-End Working Procedure Diagram: Input Image -> 18 Modules (M1-M18) -> Forensic Output."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    from PIL import Image
+
+    w_fig, h_fig = 14.4, 6.3
+    fig = plt.figure(figsize=(w_fig, h_fig))
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    ax.set_xlim(0.0, w_fig)
+    ax.set_ylim(0.0, h_fig)
+    ax.axis("off")
+
+    def card(
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        fc: str = "#FFFFFF",
+        ec: str = "#566573",
+        lw: float = 1.2,
+        ls: str = "-",
+        r: float = 0.10,
+        z: int = 2,
+    ) -> None:
+        ax.add_patch(
+            FancyBboxPatch(
+                (x, y),
+                w,
+                h,
+                boxstyle=f"round,pad=0.0,rounding_size={r}",
+                facecolor=fc,
+                edgecolor=ec,
+                linewidth=lw,
+                linestyle=ls,
+                zorder=z,
+            )
+        )
+
+    def arrow(
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        col: str = "#212F3C",
+        lw: float = 1.5,
+        ls: str = "-",
+        rad: float = 0.0,
+    ) -> None:
+        ax.add_patch(
+            FancyArrowPatch(
+                (x1, y1),
+                (x2, y2),
+                arrowstyle="-|>,head_length=6.5,head_width=4.2",
+                connectionstyle=f"arc3,rad={rad}",
+                color=col,
+                linewidth=lw,
+                linestyle=ls,
+                zorder=6,
+            )
+        )
+
+    def ortho_arrow(pts: list[tuple[float, float]], col: str = "#212F3C", lw: float = 1.5, ls: str = "-") -> None:
+        for i in range(len(pts) - 2):
+            ax.plot([pts[i][0], pts[i + 1][0]], [pts[i][1], pts[i + 1][1]], color=col, lw=lw, ls=ls, zorder=5)
+        arrow(pts[-2][0], pts[-2][1], pts[-1][0], pts[-1][1], col=col, lw=lw, ls=ls)
+
+    # ==================== LEFT: INPUT STAGE ====================
+    card(0.20, 0.30, 2.25, 5.70, fc="#EBF3F9", ec="#1F618D", lw=1.5, z=1)
+    ax.text(1.325, 5.72, "1. INPUT STAGE", ha="center", va="center", fontsize=9.3, fontweight="bold", color="#154360", zorder=4)
+
+    img_p = ROOT / "_processed_dataset/processed_DS0001_PP0001/images/real/ffhq_img030575_2e0977e4.png"
+    if img_p.exists():
+        iax = fig.add_axes([0.52 / w_fig, 3.55 / h_fig, 1.61 / w_fig, 1.85 / h_fig], zorder=5)
+        iax.imshow(np.asarray(Image.open(img_p).convert("RGB")))
+        iax.set_xticks([])
+        iax.set_yticks([])
+        for s_name in ("top", "right", "bottom", "left"):
+            iax.spines[s_name].set_visible(True)
+            iax.spines[s_name].set_color("#1F618D")
+            iax.spines[s_name].set_linewidth(2.0)
+
+    card(0.34, 1.95, 1.97, 1.38, fc="#FFFFFF", ec="#1F618D", lw=1.0, z=3)
+    ax.text(1.325, 3.08, "Query Portrait Image", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#154360", zorder=4)
+    ax.text(
+        1.325,
+        2.50,
+        "PNG / JPEG / WebP\nSize <= 20 MB\nSubmitted via Web UI (M14)\nor REST API (M13)",
+        ha="center",
+        va="center",
+        fontsize=7.3,
+        color="#212F3C",
+        linespacing=1.32,
+        zorder=4,
+    )
+
+    card(0.34, 0.50, 1.97, 1.22, fc="#FDEDEC", ec="#922B21", lw=1.0, ls="--", z=3)
+    ax.text(1.325, 1.48, "Early Halt Gate (M16)", ha="center", va="center", fontsize=7.8, fontweight="bold", color="#641E16", zorder=4)
+    ax.text(
+        1.325,
+        0.95,
+        "Invalid / corrupt / 0-face /\nmulti-face -> log in M15;\nreturn structured error\n(Zero verdict issued)",
+        ha="center",
+        va="center",
+        fontsize=6.9,
+        color="#641E16",
+        linespacing=1.26,
+        zorder=4,
+    )
+
+    # ==================== CENTER: 18-MODULE PIPELINE ====================
+    card(2.80, 0.30, 8.55, 5.70, fc="#F8FAFC", ec="#566573", lw=1.4, ls="--", z=1)
+    ax.text(
+        7.075,
+        5.74,
+        "2. EIGHTEEN-MODULE FORENSIC WORKING PROCEDURE (M1-M18)",
+        ha="center",
+        va="center",
+        fontsize=9.5,
+        fontweight="bold",
+        color="#212F3C",
+        zorder=4,
+    )
+
+    # Row 1 (Top: Perception Layer - Trust Boundary A): y = 4.02 .. 5.44
+    card(3.02, 4.02, 3.82, 1.42, fc="#FFFFFF", ec="#1F618D", lw=1.25, z=3)
+    ax.text(4.93, 5.20, "Step A: Intake, Contracts & Gate (M1, M2, M17)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#154360", zorder=4)
+    ax.text(
+        4.93,
+        4.58,
+        "M17 verifies module contracts -> M1 checks format,\n<=20 MB cap & SHA-256 digest -> M2 validates RGB\ndecode, resolution (>=64 px), noise & single face.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    card(7.28, 4.02, 3.85, 1.42, fc="#FEF5E7", ec="#B9770E", lw=1.25, z=3)
+    ax.text(9.205, 5.20, "Step B: Isolated Extraction (M3, M4, M18)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#7E5109", zorder=4)
+    ax.text(
+        9.205,
+        4.58,
+        "M18 dispatches image modality in parallel to:\n- M3: 9 contextual collectors (EXIF, FFT, JPEG, stats...)\n- M4: DL Specialists (K=1 or K=3) -> raw P(fake) only.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    # Row 2 (Middle: Image-Blind Core - Trust Boundary B): y = 2.24 .. 3.66
+    card(7.28, 2.24, 3.85, 1.42, fc="#E8F6F3", ec="#117A65", lw=1.25, z=3)
+    ax.text(9.205, 3.42, "Step C: Ledger & Validation (M5, M6)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#0E6251", zorder=4)
+    ax.text(
+        9.205,
+        2.80,
+        "Crosses into image-blind Trust Boundary B:\n- M5 logs immutable append-only EVxxxxxx records\n- M6 grades weights w_i in {1.0, 0.6, 0.3, 0.0} & conflicts.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    card(3.02, 2.24, 3.82, 1.42, fc="#FDEDEC", ec="#922B21", lw=1.25, z=3)
+    ax.text(4.93, 3.42, "Step D: Fusion, 4D Conf. & Verdict (M7, M9, M8)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#641E16", zorder=4)
+    ax.text(
+        4.93,
+        2.80,
+        "M7 computes specialist polarity balance B -> M9\ncomputes calibrated (C_pred, C_ev, C_sys, C_dec) ->\nM8 (Sole Arbiter) issues 4-way forensic verdict.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    # Row 3 (Bottom: Reasoning, Reporting & Delivery): y = 0.46 .. 1.88
+    card(3.02, 0.46, 3.82, 1.42, fc="#FFFFFF", ec="#117A65", lw=1.25, z=3)
+    ax.text(4.93, 1.64, "Step E: Grounded XAI & Report (M10, M11, M12)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#0E6251", zorder=4)
+    ax.text(
+        4.93,
+        1.02,
+        "M10 emits data-only XAI JSON (no_data if absent) ->\nM11 verifies every narrative claim against EV IDs ->\nM12 stamps JSON, Markdown & HTML case reports.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    card(7.28, 0.46, 3.85, 1.42, fc="#EBF3F9", ec="#1F618D", lw=1.25, z=3)
+    ax.text(9.205, 1.64, "Step F: Audit & Web Delivery (M13, M14, M15, M16)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#154360", zorder=4)
+    ax.text(
+        9.205,
+        1.02,
+        "M15 appends immutable CASE-xxxx audit row;\nM16 guarantees 0 silent errors across 8 fault modes;\nM13 REST API delivers results to M14 React Web UI.",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    # ==================== RIGHT: FORENSIC OUTPUT STAGE ====================
+    card(11.70, 0.30, 2.50, 5.70, fc="#E8F6F3", ec="#117A65", lw=1.5, z=1)
+    ax.text(12.95, 5.72, "3. FORENSIC OUTPUT", ha="center", va="center", fontsize=9.3, fontweight="bold", color="#0E6251", zorder=4)
+
+    card(11.85, 4.22, 2.20, 1.24, fc="#FFFFFF", ec="#922B21", lw=1.15, z=3)
+    ax.text(12.95, 5.23, "Four-Way Verdict (M8)", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#641E16", zorder=4)
+    ax.text(
+        12.95,
+        4.68,
+        "REAL  |  FAKE\nINCONCLUSIVE  |  UNKNOWN",
+        ha="center",
+        va="center",
+        fontsize=7.4,
+        fontweight="bold",
+        color="#212F3C",
+        linespacing=1.40,
+        zorder=4,
+    )
+
+    card(11.85, 2.92, 2.20, 1.14, fc="#FFFFFF", ec="#B9770E", lw=1.15, z=3)
+    ax.text(12.95, 3.84, "4D Confidence Profile (M9)", ha="center", va="center", fontsize=7.9, fontweight="bold", color="#7E5109", zorder=4)
+    ax.text(
+        12.95,
+        3.32,
+        "C_pred (val-bin calibrated)\nC_ev, C_sys & capped C_dec",
+        ha="center",
+        va="center",
+        fontsize=7.2,
+        color="#212F3C",
+        linespacing=1.32,
+        zorder=4,
+    )
+
+    card(11.85, 1.66, 2.20, 1.10, fc="#FFFFFF", ec="#117A65", lw=1.15, z=3)
+    ax.text(12.95, 2.54, "Verified XAI & Narrative", ha="center", va="center", fontsize=7.9, fontweight="bold", color="#0E6251", zorder=4)
+    ax.text(
+        12.95,
+        2.04,
+        "explanation.json + EV-checked\nreasoning.json (0 hallucinations)",
+        ha="center",
+        va="center",
+        fontsize=7.1,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    card(11.85, 0.46, 2.20, 1.04, fc="#FFFFFF", ec="#1F618D", lw=1.15, z=3)
+    ax.text(12.95, 1.29, "Provenance Report & Audit", ha="center", va="center", fontsize=7.8, fontweight="bold", color="#154360", zorder=4)
+    ax.text(
+        12.95,
+        0.82,
+        "JSON / MD / HTML reports\n+ Immutable CASE-xxxx log",
+        ha="center",
+        va="center",
+        fontsize=7.1,
+        color="#212F3C",
+        linespacing=1.30,
+        zorder=4,
+    )
+
+    # ==================== NON-OVERLAPPING ARROWS ====================
+    # Input -> Step A
+    ortho_arrow([(2.31, 4.73), (3.02, 4.73)], col="#1F618D", lw=1.7)
+    # Step A -> Early Halt Gate (dashed reject)
+    ortho_arrow([(3.55, 4.02), (3.55, 3.84), (2.62, 3.84), (2.62, 1.11), (2.31, 1.11)], col="#922B21", lw=1.3, ls="--")
+    # Step A -> Step B
+    arrow(6.84, 4.73, 7.28, 4.73, col="#1F618D", lw=1.6)
+    # Step B -> Step C (down)
+    arrow(9.205, 4.02, 9.205, 3.66, col="#B9770E", lw=1.6)
+    # Step C -> Step D (left)
+    arrow(7.28, 2.95, 6.84, 2.95, col="#117A65", lw=1.6)
+    # Step D -> Step E (down)
+    arrow(4.93, 2.24, 4.93, 1.88, col="#922B21", lw=1.6)
+    # Step E -> Step F (right)
+    arrow(6.84, 1.17, 7.28, 1.17, col="#117A65", lw=1.6)
+    # Step F -> Forensic Output (right into Output Stage)
+    ortho_arrow([(11.13, 1.17), (11.46, 1.17), (11.46, 3.15), (11.70, 3.15)], col="#0E6251", lw=1.8)
+
+    save_fig(fig, "FIG0035_working_procedure")
+
+
 RENDERERS = {
     **{f"FIG{i:04d}": globals()[f"render_fig{i:04d}"] for i in range(1, 26)},
+    "FIG0011a": render_fig0011a,
+    "FIG0011b": render_fig0011b,
+    "FIG0016a": render_fig0016a,
+    "FIG0016b": render_fig0016b,
+    "FIG0016c": render_fig0016c,
     "FIG0031": render_fig0031,
     "FIG0032": render_fig0032,
     "FIG0033": render_fig0033,
     "FIG0034": render_fig0034,
+    "FIG0035_working_procedure": render_fig0035_working_procedure,
 }
 
 

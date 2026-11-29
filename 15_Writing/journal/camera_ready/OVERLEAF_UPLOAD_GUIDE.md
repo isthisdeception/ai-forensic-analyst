@@ -8,10 +8,10 @@ All files in this folder (`15_Writing/journal/camera_ready/`) and `15_Writing/th
 
 1. Go to **https://www.overleaf.com** and log in.
 2. Click **New Project** -> **Upload Project**.
-3. Upload **`15_Writing/journal/camera_ready/overleaf_bundle.zip`** (pre-bundled with `manuscript_elsevier.tex`, `references.bib` containing all 44 verified BibTeX entries, and all 9 vector `.pdf` figures inside `figures/`, plus 2 native vector TikZ diagrams inside `manuscript_elsevier.tex`!).
-4. Verify the pre-populated 10-author and 6-affiliation frontmatter block in `manuscript_elsevier.tex` (lines 44–111).
+3. Upload **`15_Writing/journal/camera_ready/overleaf_bundle.zip`** (pre-bundled with single-column `manuscript_elsevier.tex`, `references.bib` containing all 48 verified BibTeX entries including all five dataset citations, and all 15 vector `.pdf` figures inside `figures/`).
+4. Verify the pre-populated 10-author and 6-affiliation frontmatter block in `manuscript_elsevier.tex` (lines 24–91).
 5. Click **Recompile** -> click **Download PDF**!
-   - *(Tip: Line 2 is set to the published two-column Elsevier Q1 journal layout `final,5p,times,twocolumn,numafflabel`. Swap with lines 4–5 `preprint,11pt,numafflabel` if single-column peer-review layout is requested during initial submission.)*
+   - *(Note: `manuscript_elsevier.tex` is configured in clean single-column layout `\documentclass[preprint,11pt,times,numafflabel]{elsarticle}` with `[H]` exact float placement so every table and figure appears immediately alongside its discussion with zero text overlaps.)*
 
 ---
 

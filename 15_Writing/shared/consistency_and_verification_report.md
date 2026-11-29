@@ -1,6 +1,6 @@
 # Verification & Consistency Report (STEP-071 / STEP-072 — Phases W8–W13, W15, W17)
 
-**Date:** 2026-11-27  
+**Date:** 2026-11-29  
 **Runner:** `17_Automation/verify_writing_consistency.py`  
 **Status:** **PASS**
 
@@ -8,9 +8,9 @@
 
 - **Thesis Files Checked:** 10 (`19,949` total words; `2,035` canonical ID citations)
 - **Assembled Thesis (`15_Writing/thesis/assembled_thesis.md`):** Present (`25,109` words, 0 em-dashes, 0 AI filler, 0 unknown IDs)
-- **Journal Package (`15_Writing/journal/`):** Verified (`13,391` words across manuscript + supplementary, `44/44` P IDs, `18` verified figure embeds, 0 issues)
+- **Journal Package (`15_Writing/journal/`):** Verified (`14,712` words across manuscript + supplementary, `44/44` P IDs, `22` verified figure embeds, 0 issues)
 - **W12/W13 Editorial & Formatting Checks:** 100% SemVer header sync with `writing_progress.csv`, 0 UK/US spelling mismatches, 0 repeated consecutive words, 0 placeholders, 0 heading jumps, 0 unbalanced backticks/math delimiters, 0 em-dashes, 0 AI filler phrases, 0 uncited paragraphs
-- **Bibliography (`15_Writing/references/references.bib`):** 44 entries, 0 duplicate keys, 0 duplicate DOIs, 44/44 Paper IDs matched to `papers.csv`
+- **Bibliography (`15_Writing/references/references.bib`):** 48 entries, 0 duplicate keys, 0 duplicate DOIs, 44/44 Paper IDs matched to `papers.csv`
 - **Claim Database (`02_Literature/claims/claim_database.csv`):** 9/9 claims `verified` with supporting literature + experimental/figure/table evidence
 - **Tables (Checklist 15):** 3/3 specs (`TAB0001`–`TAB0003`), CSV data files, rendered Markdown files, and thesis citations verified
 - **Figures (Checklist 14 / Policy A.9):** 34/34 specs (`FIG0001`–`FIG0033`) cited in thesis; 5 valid Draw.io architectural sources (`FIG0026`–`FIG0030`); `09_Figures/scripts/render_figures.py` ready for human execution (`34` assets rendered, `0` awaiting human Policy A.9 export)
