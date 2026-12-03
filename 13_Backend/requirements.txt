@@ -1,8 +1,10 @@
-# Pinned web backend dependencies (STEP-061)
-# Install alongside environment/requirements.txt:
+# Pinned web backend dependencies
+# Install alongside ML runtime deps (or 14_Deployment/requirements-ml.txt):
 #   pip install -r 13_Backend/requirements.txt
 Django==5.2.19
 djangorestframework==3.18.3
 django-cors-headers==4.9.0
 asgiref==3.13.0
 sqlparse==0.6.1
+gunicorn>=23.0.0,<26.0.0
+whitenoise>=6.8.0,<7.0.0

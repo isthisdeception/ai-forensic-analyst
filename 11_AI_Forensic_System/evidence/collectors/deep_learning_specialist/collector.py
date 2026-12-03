@@ -41,12 +41,17 @@ class DeepLearningCollector:
         self.artifact_root = artifact_root
         self.timeout_seconds = timeout_seconds
         self.device = device
+        self.last_grad_cam: dict | None = None
+        self.last_architecture: str = ""
 
     def collect(self, context: CollectorContext) -> CollectorOutcome:
+        self.last_grad_cam = None
+        self.last_architecture = ""
         try:
             registered = lookup_model(self.repo, self.model_id)
         except RegistryError as exc:
             return CollectorOutcome.failed("model_unavailable", str(exc))
+        self.last_architecture = registered.architecture
         if registered.status != "trained":
             return CollectorOutcome.failed("model_unavailable", f"{self.model_id} status is {registered.status or 'empty'}")
         try:
@@ -69,6 +74,12 @@ class DeepLearningCollector:
             return CollectorOutcome.failed("unexpected_error", "model confidence is outside 0-1")
         if confidence is not None and float(confidence) == float(probability):
             confidence = None
+        if getattr(inference, "grad_cam", None) is not None:
+            self.last_grad_cam = {
+                **dict(inference.grad_cam),
+                "model_id": registered.model_id,
+                "architecture": registered.architecture,
+            }
         raw = {
             "input_id": context.input_id,
             "case_id": context.case_id,

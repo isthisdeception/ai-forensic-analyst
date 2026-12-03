@@ -15,7 +15,7 @@ from evidence.validation.validate import MODULE_ID as VALIDATION_MODULE
 from evidence.validation.validate import _load_item
 from fusion.interface import Unresolved, safe_raw, states_a_decision
 
-from .calibration import REPO_ROOT, CalibrationTable, load_calibration_table
+from .calibration import REPO_ROOT, CalibrationTable, load_calibration_table, load_model_calibration_table
 
 EVIDENCE_TYPE = "confidence"
 MODULE_ID = "MOD009"
@@ -200,7 +200,14 @@ def estimate_confidence(
         rel_weight = weights_map.get(item["quality"], 0.0)
         if rel_weight <= 0.0:
             continue
-        calibrated, cal_detail = cal_table.calibrate(prob, threshold)
+        item_model_id = str(item["processed_output"].get("model_id") or item["raw_output"].get("model_id") or "")
+        item_table = (
+            cal_table
+            if calibration_table is not None
+            else load_model_calibration_table(item_model_id, cal_table, repo_root=repo_root)
+        )
+        calibrated, cal_detail = item_table.calibrate(prob, threshold)
+        cal_detail["model_id"] = item_model_id or None
         cal_detail["evidence_id"] = item["evidence_id"]
         cal_detail["quality"] = item["quality"]
         cal_detail["reliability_weight"] = rel_weight

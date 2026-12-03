@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createCase, getCaseDetail } from "../api/index.js";
+import { createCase, getCaseDetail, listCases } from "../api/index.js";
 import {
   Button,
   Card,
@@ -45,14 +45,30 @@ export function InvestigationDashboardPage() {
   const [error, setError] = useState(null);
 
   const loadKnownCases = useCallback(async () => {
-    const ids = getSessionCaseIds();
-    if (ids.length === 0) return;
     setLoading(true);
     try {
-      const results = await Promise.all(
-        ids.map((id) => getCaseDetail(id).catch(() => null))
+      const merged = new Map();
+      try {
+        const listed = await listCases({ limit: 50 });
+        for (const item of listed?.cases || []) {
+          if (item?.case_id) merged.set(item.case_id, item);
+        }
+      } catch {
+        // fallback to session-tracked cases if list endpoint unavailable
+      }
+      const ids = getSessionCaseIds().filter((id) => !merged.has(id));
+      if (ids.length > 0) {
+        const results = await Promise.all(
+          ids.map((id) => getCaseDetail(id).catch(() => null))
+        );
+        for (const item of results) {
+          if (item?.case_id) merged.set(item.case_id, item);
+        }
+      }
+      const sorted = Array.from(merged.values()).sort((a, b) =>
+        String(b.case_id).localeCompare(String(a.case_id))
       );
-      setCases(results.filter(Boolean));
+      setCases(sorted);
     } finally {
       setLoading(false);
     }
@@ -98,11 +114,16 @@ export function InvestigationDashboardPage() {
     <div className="space-y-6">
       <Card
         title="Investigation Dashboard"
-        subtitle="Allocate a new forensic case or inspect an existing case record"
+        subtitle="Persisted forensic case ledger (`MOD015`) — inspect live cases, allocate a new case, or query by Case ID"
         actions={
-          <Button variant="primary" loading={creating} onClick={handleCreateNewCase}>
-            + Allocate New Case
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={loadKnownCases} disabled={loading}>
+              Refresh
+            </Button>
+            <Button variant="primary" loading={creating} onClick={handleCreateNewCase}>
+              + Allocate New Case
+            </Button>
+          </div>
         }
       >
         <form onSubmit={handleLookup} className="flex flex-wrap items-center gap-2">
@@ -120,73 +141,102 @@ export function InvestigationDashboardPage() {
           <Button type="submit" variant="secondary" size="sm">
             Lookup Case
           </Button>
+          <Link to="/investigate/upload" className="ml-auto">
+            <Button variant="outline" size="sm">
+              Quick Upload Flow →
+            </Button>
+          </Link>
         </form>
       </Card>
 
-      {error ? <ErrorState error={error} onRetry={loadKnownCases} /> : null}
-      {loading ? <LoadingSpinner label="Loading case records…" /> : null}
+      {error ? <ErrorState error={error} onRetry={() => setError(null)} /> : null}
+      {loading ? <LoadingSpinner label="Querying backend case ledger…" /> : null}
 
-      {cases.length === 0 && !loading ? (
-        <EmptyState
-          title="No cases loaded in this session"
-          description="Allocate a new case or enter a CASExxxxxx ID above to inspect its evidence, decision, explanation, and report."
-          action={
-            <Link to="/investigate/upload">
-              <Button variant="primary">Upload Image to Begin</Button>
-            </Link>
-          }
-        />
-      ) : (
-        <Card title={`Active & Recent Cases (${cases.length})`}>
+      <Card title={`Forensic Cases (${cases.length})`}>
+        {cases.length === 0 ? (
+          <EmptyState
+            title="No forensic cases loaded yet"
+            description="Start a new investigation or enter an existing CASExxxxxx ID above to query GET /cases/{id}."
+            action={
+              <Link to="/investigate/upload">
+                <Button variant="primary" size="sm">
+                  Upload First Image
+                </Button>
+              </Link>
+            }
+          />
+        ) : (
           <Table
-            caption="Session forensic cases"
+            caption="Forensic cases"
             columns={[
-              { key: "case_id", header: "Case ID" },
               {
-                key: "stage",
-                header: "Stage (MOD014)",
-                render: (row) => <StatusBadge label={row.stage} tone={row.stage} />,
+                key: "case_id",
+                header: "Case ID",
+                render: (row) => (
+                  <Link
+                    to={`/cases/${row.case_id}/result`}
+                    className="font-mono font-semibold text-sky-400 hover:underline"
+                  >
+                    {row.case_id}
+                  </Link>
+                ),
+              },
+              {
+                key: "analysis_mode",
+                header: "Mode",
+                render: (row) => (
+                  <StatusBadge
+                    label={(row.analysis_mode || "k1").toUpperCase()}
+                    tone={row.analysis_mode === "k3" ? "completed" : "info"}
+                  />
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                render: (row) => <StatusBadge label={row.status} tone={row.status} />,
               },
               {
                 key: "decision",
-                header: "Decision (MOD008)",
+                header: "Decision",
                 render: (row) =>
                   row.decision ? (
                     <StatusBadge label={row.decision} tone={row.decision} />
                   ) : (
-                    <span className="text-slate-500">Pending / None</span>
+                    <span className="text-slate-500">—</span>
                   ),
               },
-              { key: "model_id", header: "Specialist Model" },
+              {
+                key: "model_id",
+                header: "Specialists",
+                render: (row) => (
+                  <span className="font-mono text-[11px] text-slate-300">
+                    {Array.isArray(row.specialist_models) && row.specialist_models.length > 1
+                      ? row.specialist_models.join(", ")
+                      : row.model_id || "—"}
+                  </span>
+                ),
+              },
               {
                 key: "actions",
-                header: "Workspace Views",
+                header: "Actions",
                 render: (row) => (
-                  <div className="flex flex-wrap gap-1.5">
-                    <Link
-                      to={`/cases/${row.case_id}/progress`}
-                      className="text-sky-400 hover:underline"
-                    >
-                      Progress
-                    </Link>
-                    <span>•</span>
+                  <div className="flex flex-wrap gap-2">
                     <Link
                       to={`/cases/${row.case_id}/result`}
                       className="text-sky-400 hover:underline"
                     >
                       Result
                     </Link>
-                    <span>•</span>
                     <Link
-                      to={`/cases/${row.case_id}/evidence`}
-                      className="text-sky-400 hover:underline"
+                      to={`/cases/${row.case_id}/explanation`}
+                      className="text-slate-300 hover:underline"
                     >
-                      Evidence ({row.evidence_ids?.length || 0})
+                      Grad-CAM
                     </Link>
-                    <span>•</span>
                     <Link
                       to={`/cases/${row.case_id}/report`}
-                      className="text-sky-400 hover:underline"
+                      className="text-slate-300 hover:underline"
                     >
                       Report
                     </Link>
@@ -196,8 +246,8 @@ export function InvestigationDashboardPage() {
             ]}
             rows={cases.map((c) => ({ ...c, id: c.case_id }))}
           />
-        </Card>
-      )}
+        )}
+      </Card>
     </div>
   );
 }

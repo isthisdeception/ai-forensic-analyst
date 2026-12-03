@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import mimetypes
+import os
 import threading
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -26,6 +29,7 @@ from pipeline import PROGRESS_STAGES, InvestigationResult, run_investigation  # 
 
 _EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="forensic-job")
 _LOCK = threading.Lock()
+_STATUS_LOCK = threading.Lock()
 _PIPELINE_LOCK = threading.Lock()
 _FUTURES: dict[str, Future] = {}
 
@@ -62,24 +66,97 @@ def _job_status_path(config: BackendConfig, case_id: str) -> Path:
 
 
 def _write_job_status(config: BackendConfig, case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Atomically write `job_status.json` so concurrent polling never observes partial JSON."""
+
     path = _job_status_path(config, case_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    serialized = json.dumps(payload, indent=2) + "\n"
+    tmp_path = path.with_name(f".job_status.{threading.get_ident()}.tmp")
+    with _STATUS_LOCK:
+        tmp_path.write_text(serialized, encoding="utf-8")
+        for attempt in range(5):
+            try:
+                os.replace(tmp_path, path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    path.write_text(serialized, encoding="utf-8")
+                    tmp_path.unlink(missing_ok=True)
+                else:
+                    time.sleep(0.01)
     return payload
+
+
+def _read_job_status_raw(config: BackendConfig, case_id: str) -> dict[str, Any] | None:
+    path = _job_status_path(config, case_id)
+    with _STATUS_LOCK:
+        if not path.is_file():
+            return None
+        for attempt in range(5):
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, PermissionError, OSError):
+                if attempt == 4:
+                    return None
+                time.sleep(0.01)
+    return None
+
+
+def _resolve_specialists(
+    config: BackendConfig,
+    *,
+    model_id: str | None = None,
+    analysis_mode: str | None = None,
+    specialist_models: list[str] | tuple[str, ...] | None = None,
+) -> tuple[str, str, list[str]]:
+    """Resolve `(primary_model_id, analysis_mode, specialist_models)` cleanly."""
+
+    cleaned_list = [m.strip() for m in (specialist_models or []) if m and m.strip()]
+    cleaned_list = list(dict.fromkeys(cleaned_list))
+
+    mode = (analysis_mode or "").strip().lower()
+    if not mode:
+        if len(cleaned_list) > 1:
+            mode = "k3"
+        elif model_id:
+            mode = "k1"
+        else:
+            mode = config.default_analysis_mode
+
+    if mode == "k3":
+        specialists = cleaned_list if len(cleaned_list) > 1 else list(config.specialist_model_ids)
+        primary = (model_id or (specialists[0] if specialists else config.model_id)).strip() or config.model_id
+        if primary not in specialists:
+            specialists = [primary, *specialists]
+        return primary, "k3", specialists
+
+    primary = (model_id or (cleaned_list[0] if cleaned_list else config.model_id)).strip() or config.model_id
+    return primary, "k1", [primary]
 
 
 def allocate_case(
     config: BackendConfig,
     *,
     model_id: str | None = None,
-    configuration: str = "rule_based/e4_calibrated_v1",
+    analysis_mode: str | None = None,
+    specialist_models: list[str] | tuple[str, ...] | None = None,
+    configuration: str | None = None,
 ) -> dict[str, Any]:
     """Allocate a new `CASExxxxxx` directory and initial `job_status.json`."""
+
+    primary_model, resolved_mode, resolved_specialists = _resolve_specialists(
+        config,
+        model_id=model_id,
+        analysis_mode=analysis_mode,
+        specialist_models=specialist_models,
+    )
+    resolved_config = (configuration or "").strip() or (
+        "rule_based/e4_calibrated_k3" if resolved_mode == "k3" else "rule_based/e4_calibrated_v1"
+    )
 
     with _LOCK:
         case_id = _next_available_case_id(config)
         stamp = clock()
-        selected_model = (model_id or config.model_id).strip() or config.model_id
         payload = {
             "case_id": case_id,
             "status": "created",
@@ -87,24 +164,29 @@ def allocate_case(
             "stage_history": [],
             "progress_percent": 0,
             "input_id": None,
-            "model_id": selected_model,
-            "configuration": configuration,
+            "model_id": primary_model,
+            "analysis_mode": resolved_mode,
+            "specialist_models": resolved_specialists,
+            "configuration": resolved_config,
             "created_timestamp": stamp,
             "updated_timestamp": stamp,
         }
         _write_job_status(config, case_id, payload)
     get_channel_logger("case", config.log_dir).info(
-        "Case allocated | case_id=%s | model_id=%s | config=%s",
+        "Case allocated | case_id=%s | mode=%s | specialists=%s | config=%s",
         case_id,
-        selected_model,
-        configuration,
+        resolved_mode,
+        ",".join(resolved_specialists),
+        resolved_config,
     )
     return {
         "case_id": case_id,
         "status": "created",
         "stage": "Created",
-        "model_id": selected_model,
-        "configuration": configuration,
+        "model_id": primary_model,
+        "analysis_mode": resolved_mode,
+        "specialist_models": resolved_specialists,
+        "configuration": resolved_config,
         "created_timestamp": stamp,
     }
 
@@ -124,10 +206,8 @@ def get_job_status(config: BackendConfig, case_id: str) -> dict[str, Any] | None
 
     if not case_exists(config, case_id):
         return None
-    path = _job_status_path(config, case_id)
-    if path.is_file():
-        base = json.loads(path.read_text(encoding="utf-8"))
-    else:
+    base = _read_job_status_raw(config, case_id)
+    if base is None:
         base = {
             "case_id": case_id,
             "status": "completed",
@@ -162,8 +242,10 @@ def get_case_detail(config: BackendConfig, case_id: str) -> dict[str, Any] | Non
         if matches:
             reg_row = matches[-1]
 
-    status_file = _job_status_path(config, case_id)
-    raw_job = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
+    raw_job = _read_job_status_raw(config, case_id) or {}
+    model_id = (reg_row.get("Model") if reg_row else None) or raw_job.get("model_id", config.model_id)
+    specialist_models = list(raw_job.get("specialist_models") or [model_id])
+    analysis_mode = str(raw_job.get("analysis_mode") or ("k3" if len(specialist_models) > 1 else "k1"))
 
     if reg_row is not None:
         exec_str = reg_row.get("Execution Time", "")
@@ -174,7 +256,9 @@ def get_case_detail(config: BackendConfig, case_id: str) -> dict[str, Any] | Non
             "input_id": reg_row.get("Input") or job["input_id"],
             "evidence_ids": [part for part in reg_row.get("Evidence", "").split(";") if part],
             "decision": reg_row.get("Decision", ""),
-            "model_id": reg_row.get("Model") or raw_job.get("model_id", config.model_id),
+            "model_id": model_id,
+            "analysis_mode": analysis_mode,
+            "specialist_models": specialist_models,
             "version": reg_row.get("Version") or SCHEMA_VERSION,
             "configuration": reg_row.get("Configuration") or raw_job.get("configuration", "rule_based/e4_calibrated_v1"),
             "execution_time_seconds": float(exec_str) if exec_str not in ("", None) else None,
@@ -190,7 +274,9 @@ def get_case_detail(config: BackendConfig, case_id: str) -> dict[str, Any] | Non
         "input_id": job["input_id"],
         "evidence_ids": [],
         "decision": "",
-        "model_id": raw_job.get("model_id", config.model_id),
+        "model_id": model_id,
+        "analysis_mode": analysis_mode,
+        "specialist_models": specialist_models,
         "version": SCHEMA_VERSION,
         "configuration": raw_job.get("configuration", "rule_based/e4_calibrated_v1"),
         "execution_time_seconds": None,
@@ -198,6 +284,70 @@ def get_case_detail(config: BackendConfig, case_id: str) -> dict[str, Any] | Non
         "warnings": [f["failure_id"] for f in job["failures"] if f.get("name") == "low_confidence"],
         "timestamp": job["updated_timestamp"],
     }
+
+
+def list_cases(config: BackendConfig, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Return recent forensic cases in reverse chronological (case ID) order."""
+
+    case_ids: set[str] = set()
+    if config.case_registry_path.is_file():
+        for row in read_case_rows(config.case_registry_path):
+            cid = row.get("Case ID", "")
+            if CASE_ID_PATTERN.match(cid):
+                case_ids.add(cid)
+    if config.media_root.is_dir():
+        for child in config.media_root.iterdir():
+            if child.is_dir() and CASE_ID_PATTERN.match(child.name):
+                case_ids.add(child.name)
+
+    ordered = sorted(case_ids, key=lambda cid: int(cid[4:]), reverse=True)[: max(1, min(limit, 200))]
+    out: list[dict[str, Any]] = []
+    for cid in ordered:
+        detail = get_case_detail(config, cid)
+        if detail is not None:
+            out.append(detail)
+    return out
+
+
+def resolve_case_image(config: BackendConfig, case_id: str) -> tuple[Path, str] | None:
+    """Safely locate the latest accepted input image for `case_id` confined inside `media_root/case_id`."""
+
+    if not CASE_ID_PATTERN.match(case_id or ""):
+        return None
+    case_dir = (config.media_root / case_id).resolve()
+    if not case_dir.is_dir():
+        return None
+
+    raw_job = _read_job_status_raw(config, case_id) or {}
+    input_id = raw_job.get("input_id")
+    candidate_dirs: list[Path] = []
+    if input_id:
+        candidate_dirs.append(case_dir / str(input_id))
+    for child in sorted(case_dir.iterdir(), reverse=True):
+        if child.is_dir() and child.name.startswith(f"{case_id}-input-") and child not in candidate_dirs:
+            candidate_dirs.append(child)
+
+    for inp_dir in candidate_dirs:
+        meta_path = inp_dir / "input_metadata.json"
+        if not meta_path.is_file():
+            continue
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        stored_raw = meta.get("stored_path")
+        if not stored_raw:
+            continue
+        stored_path = Path(stored_raw).resolve()
+        # Security boundary: ensure stored_path stays inside case_dir
+        try:
+            stored_path.relative_to(case_dir)
+        except ValueError:
+            continue
+        if stored_path.is_file():
+            ctype, _ = mimetypes.guess_type(stored_path.name)
+            return stored_path, ctype or "application/octet-stream"
+    return None
 
 
 def _execute_pipeline_job(
@@ -208,9 +358,11 @@ def _execute_pipeline_job(
     data: bytes,
     intake_res: IntakeResult,
     model_id: str,
+    analysis_mode: str,
+    specialist_models: list[str],
     configuration_id: str,
     face_counter: FaceCounter,
-    predictor: Predictor | None,
+    predictor: Predictor | dict[str, Predictor] | None,
 ) -> InvestigationResult:
     case_log = get_channel_logger("case", config.log_dir)
     inf_log = get_channel_logger("inference", config.log_dir)
@@ -233,6 +385,8 @@ def _execute_pipeline_job(
                 "progress_percent": min(100, pct),
                 "input_id": input_id,
                 "model_id": model_id,
+                "analysis_mode": analysis_mode,
+                "specialist_models": specialist_models,
                 "configuration": configuration_id,
                 "updated_timestamp": clock(),
             },
@@ -249,8 +403,10 @@ def _execute_pipeline_job(
             case_registry_path=config.case_registry_path,
             face_counter=face_counter,
             model_id=model_id,
+            specialist_model_ids=specialist_models,
             predictor=predictor,
             artifact_root=config.artifact_root,
+            device=config.inference_device,
             intake_result=intake_res,
             stage_callback=on_stage,
             configuration_id=configuration_id,
@@ -269,6 +425,8 @@ def _execute_pipeline_job(
                 "progress_percent": int(round((len(res.stage_history) / len(PROGRESS_STAGES)) * 100)),
                 "input_id": input_id,
                 "model_id": model_id,
+                "analysis_mode": analysis_mode,
+                "specialist_models": specialist_models,
                 "configuration": configuration_id,
                 "updated_timestamp": clock(),
             },
@@ -284,9 +442,10 @@ def _execute_pipeline_job(
             )
 
     inf_log.info(
-        "Detector step finished | case_id=%s | model_id=%s | status=%s",
+        "Detector step finished | case_id=%s | mode=%s | specialists=%s | status=%s",
         case_id,
-        model_id,
+        analysis_mode,
+        ",".join(specialist_models),
         res.status,
     )
     if res.case_row is not None:
@@ -313,13 +472,14 @@ def submit_investigation_upload(
     filename: str,
     data: bytes,
     face_counter: FaceCounter | None = None,
-    predictor: Predictor | None = None,
+    predictor: Predictor | dict[str, Predictor] | None = None,
 ) -> tuple[IntakeResult, dict[str, Any]]:
     """Run `MOD001` intake immediately; if accepted, run or enqueue `11_AI_Forensic_System/pipeline.py`."""
 
-    status_file = _job_status_path(config, case_id)
-    raw_job = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
+    raw_job = _read_job_status_raw(config, case_id) or {}
     model_id = str(raw_job.get("model_id") or config.model_id)
+    specialist_models = list(raw_job.get("specialist_models") or [model_id])
+    analysis_mode = str(raw_job.get("analysis_mode") or ("k3" if len(specialist_models) > 1 else "k1"))
     configuration_id = str(raw_job.get("configuration") or "rule_based/e4_calibrated_v1")
     fc = face_counter or DEFAULT_FACE_COUNTER
 
@@ -334,7 +494,6 @@ def submit_investigation_upload(
     sanitized_intake = safe_raw(dict(intake_res.metadata))
 
     if not intake_res.accepted:
-        # Finalize failed case row via the pipeline immediately
         _execute_pipeline_job(
             config,
             case_id=case_id,
@@ -342,6 +501,8 @@ def submit_investigation_upload(
             data=data,
             intake_res=intake_res,
             model_id=model_id,
+            analysis_mode=analysis_mode,
+            specialist_models=specialist_models,
             configuration_id=configuration_id,
             face_counter=fc,
             predictor=predictor,
@@ -366,6 +527,8 @@ def submit_investigation_upload(
             "progress_percent": int(round((1 / len(PROGRESS_STAGES)) * 100)),
             "input_id": input_id,
             "model_id": model_id,
+            "analysis_mode": analysis_mode,
+            "specialist_models": specialist_models,
             "configuration": configuration_id,
             "updated_timestamp": clock(),
         },
@@ -379,6 +542,8 @@ def submit_investigation_upload(
             data=data,
             intake_res=intake_res,
             model_id=model_id,
+            analysis_mode=analysis_mode,
+            specialist_models=specialist_models,
             configuration_id=configuration_id,
             face_counter=fc,
             predictor=predictor,
@@ -399,6 +564,8 @@ def submit_investigation_upload(
         data=data,
         intake_res=intake_res,
         model_id=model_id,
+        analysis_mode=analysis_mode,
+        specialist_models=specialist_models,
         configuration_id=configuration_id,
         face_counter=fc,
         predictor=predictor,
