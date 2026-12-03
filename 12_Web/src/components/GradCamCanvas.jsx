@@ -187,7 +187,7 @@ export function GradCamCanvas({ mapData, imageUrl, caseId }) {
             height={168}
             aria-label="Grad-CAM spatial attribution heatmap overlay"
             style={{ opacity }}
-            className="pointer-events-none absolute inset-0 h-full w-full mix-blend-screen"
+            className="pointer-events-none absolute inset-0 h-full w-full"
           />
         </div>
 

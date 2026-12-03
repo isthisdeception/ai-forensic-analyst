@@ -11,7 +11,7 @@ export function AppShellLayout({ children }) {
   const healthStatus = health?.status || "ok";
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="forensic-shell flex min-h-screen flex-col text-slate-100 transition-colors duration-200">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-sky-600 focus:px-3 focus:py-1.5 focus:text-xs focus:text-white"
