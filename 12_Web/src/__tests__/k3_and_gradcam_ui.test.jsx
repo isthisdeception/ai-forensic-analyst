@@ -276,4 +276,17 @@ describe("Web Production Upgrades: K=3 Toggle, Specialist Breakdown, Grad-CAM Ca
     });
     expect(screen.getByText("K3")).toBeInTheDocument();
   });
+
+  it("defaults to light theme and toggles smoothly between light and dark themes via Navbar", () => {
+    window.localStorage.removeItem("forensic_theme");
+    renderApp("/");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    const toggleBtn = screen.getByTestId("theme-toggle-btn");
+    expect(toggleBtn).toHaveTextContent("Dark");
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(toggleBtn).toHaveTextContent("Light");
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
 });
