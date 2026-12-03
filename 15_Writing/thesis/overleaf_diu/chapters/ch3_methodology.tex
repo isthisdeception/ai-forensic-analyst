@@ -1,9 +1,9 @@
-﻿% ==============================================================================
+% ==============================================================================
 % Chapter 3: Research Methodology
 % ==============================================================================
 \chapter{Research Methodology}
 
-Overcoming the cross-generator brittleness and evidentiary opacity of standalone binary classifiers requires coupling rigorous empirical benchmarking with a principled, trust-bounded software architecture. Following the Daffodil International University engineering design specification, this chapter presents our end-to-end research and system methodology: Section~\ref{sec:ch3_req} establishes the methodological overview, eighteen-module system architecture, functional and non-functional requirements, end-to-end data flow and working procedure, and three-tier interactive user interface design; Section~\ref{sec:ch3_detailed} formulates multi-dataset curation, exploratory analysis, deterministic preprocessing, reliability-weighted fusion, validation-calibrated four-dimensional confidence, the complete computational algorithm, and our three deep learning specialist architectures; and Sections~\ref{sec:ch3_plan}--\ref{sec:ch3_summary} detail the two-semester project plan, nine-task work breakdown, and Gantt schedule.
+Combining empirical cross-domain testing with a modular software design prevents single neural classifiers from issuing unchecked verdicts. Following the Daffodil International University engineering design template, Section~\ref{sec:ch3_req} defines the system requirements, the eighteen-module trust-bounded architecture, the general working procedure, and the three-tier web interface; Section~\ref{sec:ch3_detailed} covers dataset curation, preprocessing, mathematical fusion and 4D confidence equations, Algorithm~3.1, and our neural specialist models; and Sections~\ref{sec:ch3_plan}--\ref{sec:ch3_summary} present the March--November 2026 schedule and task breakdown.
 
 \section{Methodology, Requirement Analysis, and Design Specification}
 \label{sec:ch3_req}
@@ -11,26 +11,26 @@ Overcoming the cross-generator brittleness and evidentiary opacity of standalone
 \subsection{Overview}
 \label{subsec:ch3_overview}
 
-Rather than treating synthetic face authentication as an isolated model-training exercise, our methodology unifies reproducible multi-dataset stress testing with an auditable forensic decision platform. Figure~\ref{fig:ch3_pipeline} illustrates the complete end-to-end research and evaluation pipeline connecting open-license dataset curation, deterministic seven-stage preprocessing, leakage-verified splitting, controlled GPU specialist training, multi-axis empirical stress testing, and whole-platform forensic verification.
+Rather than treating deepfake detection as a standalone training script, our workflow pairs multi-dataset stress testing with an auditable decision pipeline. Figure~\ref{fig:ch3_pipeline} shows the end-to-end research methodology linking dataset curation, deterministic seven-stage preprocessing, leakage-checked splits, controlled GPU runs, multi-axis testing, and full-platform verification.
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/FIG0026_v1.pdf}
-  \caption{End-to-end reproducible research and engineering pipeline spanning public five-dataset curation, deterministic seven-stage preprocessing, leakage-checked grouped and leave-one-generator-out splitting, controlled GPU experiments, multi-phase evaluation, and eighteen-module AI Forensic Analyst verification.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0026_v1.pdf}
+  \caption{End-to-end research and engineering pipeline}
   \label{fig:ch3_pipeline}
 \end{figure}
 
-As shown in Figure~\ref{fig:ch3_pipeline}, empirical failure modes discovered during calibration, subgroup error disaggregation, 53-perturbation robustness testing, zero-shot cross-dataset transfer, and Stable Diffusion holdout directly parameterize the reliability rules, empirical calibration lookup tables, and conservative safety caps enforced inside the operational platform.
+As shown in Figure~\ref{fig:ch3_pipeline}, failure patterns measured across probability calibration, subgroup breakdown, 53 image degradations, zero-shot cross-dataset transfer, and Stable Diffusion holdout directly set the reliability rules, empirical calibration lookup bins, and safety caps enforced inside the deployed platform.
 
 \FloatBarrier
 \subsection{Proposed Methodology and System Design}
 \label{subsec:ch3_sysdesign}
 
-To prevent any neural classifier from silently issuing uncorroborated binary accusations, the proposed \textbf{AI Forensic Analyst} decomposes digital portrait verification into eighteen single-responsibility modules, denoted M1 through M18. Table~\ref{tab:ch3_modules} specifies every module's canonical name, architectural layer, raw-image read permission, and verdict authority.
+To prevent a neural classifier from issuing uncorroborated binary verdicts on its own, the AI Forensic Analyst separates portrait verification into eighteen single-responsibility modules (M1--M18). Table~\ref{tab:ch3_modules} lists each module's canonical name, architectural layer, raw-image read permission, and verdict authority.
 
 \begin{table}[!htb]
 \centering
-\caption{Module specifications, architectural layers, raw-byte permissions, and verdict authority across the eighteen-module AI Forensic Analyst (M1--M18).}
+\caption{Module specifications of the AI Forensic Analyst (M1--M18)}
 \label{tab:ch3_modules}
 \footnotesize
 \setlength{\tabcolsep}{5.5pt}
@@ -61,12 +61,12 @@ M18 & Multimodal Extensibility Registry & Delivery \& Governance & No & No \\
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:ch3_modules} enforces two non-negotiable security and forensic invariants across the entire platform. First, programmatic access to raw image bytes is restricted exclusively to M1 through M4 inside \textbf{Trust Boundary A} (the image-reading perception layer), yet none of those four modules is permitted to apply a final decision cutoff or emit a verdict label. Second, sole authority to issue a forensic verdict is vested in M8 inside \textbf{Trust Boundary B} (the image-blind evidentiary and decision core), which consumes only validated immutable ledger identifiers (\texttt{EVxxxxxx}) and has zero access to pixels or model weights. Figure~\ref{fig:ch3_arch} depicts the structural isolation barriers separating Trust Boundary A, Trust Boundary B, and the Delivery, Audit, and Extensibility Layer (M13--M18).
+Table~\ref{tab:ch3_modules} enforces two core system guarantees across the platform. First, only M1 through M4 inside \textbf{Trust Boundary A} (the image-reading perception layer) can read raw image bytes, yet none of them may apply a final cutoff or issue a verdict label. Second, only M8 inside \textbf{Trust Boundary B} (the image-blind evidence and decision core) has authority to issue a forensic verdict, reading exclusively from validated immutable ledger identifiers (\texttt{EVxxxxxx}) with zero access to image pixels or model weights. Figure~\ref{fig:ch3_arch} shows the separation between Trust Boundary A, Trust Boundary B, and the Delivery, Audit, and Extensibility Layer (M13--M18).
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/FIG0027_v1.pdf}
-  \caption{Trust-bounded system architecture of the eighteen-module AI Forensic Analyst separating image-reading intake and isolated collectors in Trust Boundary A from image-blind ledger validation, fusion, calibrated confidence, and four-way decisioning in Trust Boundary B.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0027_v1.pdf}
+  \caption{Trust-bounded system architecture of the AI Forensic Analyst}
   \label{fig:ch3_arch}
 \end{figure}
 
@@ -112,8 +112,8 @@ To illustrate clearly how an uploaded query portrait enters the AI Forensic Anal
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/FIG0035_working_procedure_v1.pdf}
-  \caption{End-to-end data flow diagram and general working procedure of the proposed AI Forensic Analyst illustrating how a query portrait enters the system, traverses Steps A--F across all eighteen modules (M1--M18), and yields the four-part forensic output.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0035_working_procedure_v1.pdf}
+  \caption{General working procedure and data flow (M1--M18)}
   \label{fig:ch3_dfd}
 \end{figure}
 
@@ -131,12 +131,12 @@ Tracing Figure~\ref{fig:ch3_dfd} from top to bottom reveals six deterministic ex
 \subsection{User Interface and Three-Tier Web Design}
 \label{subsec:ch3_uidesign}
 
-For practical investigative deployment, the forensic core (\texttt{11\_AI\_Forensic\_System/}) is exposed through a clean three-tier web architecture connecting a seven-app Django 5.2 / Django REST Framework 3.18 backend (M13) and a fourteen-page, twenty-four-component React 18 / Vite 6 / Tailwind CSS 3.4 frontend (M14), depicted in Figure~\ref{fig:ch3_threetier}.
+For practical investigative deployment, the forensic core (\texttt{11\_AI\_Forensic\_System/}) is exposed through a clean three-tier web architecture connecting a seven-app Django 5.2 / Django REST Framework 3.18 backend (M13) and a fourteen-page, twenty-four-component React 18 / Vite 6 / Tailwind CSS 3.4 frontend (M14), depicted in Figure~\ref{fig:ch3_threetier}. The public web version will be hosted at \mbox{\url{https://ai-forensic-analyst.site}}.
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/FIG0029_v1.pdf}
-  \caption{Three-tier web delivery architecture connecting the fourteen-page React 18 frontend (M14), the seven-app thread-safe Django REST Framework service tier (M13, ten endpoints), and the eighteen-module AI Forensic Analyst core.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0029_v1.pdf}
+  \caption{Three-tier web delivery architecture}
   \label{fig:ch3_threetier}
 \end{figure}
 
@@ -146,7 +146,7 @@ Within the backend tier shown in Figure~\ref{fig:ch3_threetier}, seven focused D
 
 \begin{table}[!htb]
 \centering
-\caption{Canonical REST API endpoint specification of the Django REST Framework backend tier (M13).}
+\caption{REST API endpoint specification of the backend (M13)}
 \label{tab:ch3_api}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
@@ -175,8 +175,8 @@ On the client side, M14 implements fourteen canonical pages (\texttt{Landing\all
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/FIG_th_ui_wireframe_v1.pdf}
-  \caption{User interface design of the M14 Interactive Investigation Workspace showing portrait intake, nine-stage live status polling, four-way decision card, calibrated four-dimensional confidence gauges, immutable \texttt{EVxxxxxx} ledger viewer, verified reasoning panel, and multi-format report export.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG_th_ui_wireframe_v1.pdf}
+  \caption{User interface design of the investigation workspace (M14)}
   \label{fig:ch3_uiwireframe}
 \end{figure}
 
@@ -187,11 +187,11 @@ On the client side, M14 implements fourteen canonical pages (\texttt{Landing\all
 \subsection{Multi-Dataset Curation, Exploratory Analysis, Preprocessing, and Splitting}
 \label{subsec:ch3_datasets}
 
-To eliminate proprietary dataset barriers \cite{Guarnera_2024} and single-corpus shortcut illusions \cite{Altamimi_2026}, seventeen candidate datasets were audited against open-license and static portrait criteria, resulting in five strictly public, open-license corpora totaling $349{,}149$ validated processed portraits across training, validation, and cross-domain evaluation partitions. Notably, EULA-restricted AI-Face-FairnessBench (forbidding derivative preprocessing under CC BY-NC-ND) was replaced with CC BY 4.0 FairFace \cite{Karkkainen_2021} so every benchmark artifact remains openly reproducible. Table~\ref{tab:ch3_datasets} summarizes the five curated corpora, their academic citations, image counts, generator compositions, and forensic roles.
+To avoid proprietary dataset limits \cite{Guarnera_2024} and single-corpus shortcuts \cite{Altamimi_2026}, we screened seventeen candidate datasets for open licenses and static face portraits, selecting five public corpora totaling $349{,}149$ processed portraits across training, validation, and external evaluation. Because AI-Face-FairnessBench forbids derivative preprocessing under a non-derivative license (CC BY-NC-ND), we used CC BY 4.0 FairFace \cite{Karkkainen_2021} instead so every split remains openly reproducible. Table~\ref{tab:ch3_datasets} summarizes the five selected datasets, their citations, image counts, generator sets, and forensic roles.
 
 \begin{table}[!htb]
 \centering
-\caption{Public benchmark datasets, academic citations, processed image counts, generator diversity, and forensic evaluation roles.}
+\caption{Public benchmark datasets and their forensic roles}
 \label{tab:ch3_datasets}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -209,12 +209,12 @@ FairFace \cite{Karkkainen_2021} & Demographic authentic-face FPR audit & $97{,}6
 \end{tabularx}
 \end{table}
 
-Figure~\ref{fig:ch3_mosaic} displays a deterministic forty-nine-image visual atlas ($224\times 224$\,px) covering every authentic source, synthetic generator, and demographic race group across all five corpora in Table~\ref{tab:ch3_datasets}.
+Figure~\ref{fig:ch3_mosaic} displays a deterministic forty-nine-image visual atlas ($224\times 224$\,px) covering every authentic source, synthetic generator, and demographic race group across all five corpora in Table~\ref{tab:ch3_datasets} \cite{Rahman_2023,Xhlulu_2020,Cheng_2024,Karkkainen_2021,Bammey_2024}.
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/FIG0031_v1.jpg}
-  \caption{Deterministic atlas of 49 preprocessed authentic and synthetic portraits ($224\times 224$\,px) spanning every generator, camera source, and demographic subgroup across (a) ArtiFact \cite{Rahman_2023}, (b) 140k Real and Fake Faces \cite{Xhlulu_2020,Karras_2019}, (c) DiFF \cite{Cheng_2024}, (d) FairFace \cite{Karkkainen_2021}, and (e) Synthbuster \cite{Bammey_2024}.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0031_v1.jpg}
+  \caption{Sample portraits from the five benchmark datasets}
   \label{fig:ch3_mosaic}
 \end{figure}
 
@@ -222,31 +222,31 @@ Prior to model training, automated exploratory data analysis (EDA) audited gener
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.58\textwidth]{figures/FIG0002_v1.pdf}
-  \caption{Generator distribution of the 50,000-image ArtiFact face subset \cite{Rahman_2023}, pairing 25,000 authentic faces (\texttt{none}) with 13 near-equally represented GAN, transformer, inpainting, and diffusion generators.}
+  \includegraphics[width=0.89\textwidth]{figures/FIG0002_v1.pdf}
+  \caption{Generator distribution of the ArtiFact face subset}
   \label{fig:ch3_artifact_gen}
 \end{figure}
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.58\textwidth]{figures/FIG0006_v1.pdf}
-  \caption{Demographic race subgroup distribution across FairFace authentic portraits \cite{Karkkainen_2021} used to audit false-positive bias.}
+  \includegraphics[width=0.92\textwidth]{figures/FIG0006_v1.pdf}
+  \caption{Race subgroup distribution of FairFace portraits}
   \label{fig:ch3_fairface_race}
 \end{figure}
 
-Crucially, pixel-level EDA across stratified $3{,}000$-image samples exposed substantial raw-format heterogeneity that would create trivial shortcut leakage if left unstandardized: as shown in Figure~\ref{fig:ch3_res} and Figure~\ref{fig:ch3_comp}, ArtiFact, 140k Faces, and FairFace arrive at fixed spatial dimensions whereas DiFF and Synthbuster vary widely up to megapixel camera resolutions, and raw container encodings mix JPEG and PNG unevenly across classes.
+Pixel-level EDA across stratified $3{,}000$-image samples uncovered large raw-format differences that would introduce shortcut leakage if left unstandardized: as seen in Figure~\ref{fig:ch3_res} and Figure~\ref{fig:ch3_comp}, ArtiFact, 140k Faces, and FairFace arrive at fixed image sizes, whereas DiFF and Synthbuster vary widely up to megapixel camera resolutions and mix JPEG and PNG containers unevenly across classes.
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.58\textwidth]{figures/FIG0007_v1.pdf}
-  \caption{Raw spatial resolution distributions across stratified pixel samples from the five public benchmark datasets prior to standardization.}
+  \includegraphics[width=0.92\textwidth]{figures/FIG0007_v1.pdf}
+  \caption{Raw resolution distributions across the five datasets}
   \label{fig:ch3_res}
 \end{figure}
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.58\textwidth]{figures/FIG0010_v1.pdf}
-  \caption{Raw container and compression format distributions observed across exploratory pixel audits of the five benchmark datasets.}
+  \includegraphics[width=0.92\textwidth]{figures/FIG0010_v1.pdf}
+  \caption{Raw compression formats across the five datasets}
   \label{fig:ch3_comp}
 \end{figure}
 
@@ -254,7 +254,7 @@ To neutralize container and dimension shortcuts without destroying subtle genera
 
 \begin{table}[!htb]
 \centering
-\caption{Leakage-verified grouped random and leave-one-generator-out (LOGO) split partitions across all five standardized datasets (seed 42).}
+\caption{Grouped random and LOGO split partitions (seed 42)}
 \label{tab:ch3_splits}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -280,8 +280,8 @@ Inside Trust Boundary B, heterogeneous ledger entries are converted into a calib
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/FIG0028_v1.pdf}
-  \caption{Four-stage mathematical formulation in Trust Boundary B connecting reliability-graded ledger records (Stage 1), reliability-weighted specialist fusion (Stage 2), validation-calibrated four-dimensional confidence estimation (Stage 3), and image-blind four-way verdict issuance (Stage 4).}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0028_v1.pdf}
+  \caption{Four-stage fusion, confidence, and decision formulation}
   \label{fig:ch3_fusion}
 \end{figure}
 
@@ -367,12 +367,12 @@ To formalize the complete runtime execution contract across Trust Boundary A and
 \subsection{Deep Learning Specialist Architectures and Fault-Tolerant Training Pipeline}
 \label{subsec:ch3_dlmodels}
 
-To evaluate whether scaling neural capacity or switching inductive biases from local convolutions to global self-attention resolves cross-generator failure under identical fairness invariants ($224\times 224$ input, ArtiFact grouped split, seed $42$, two-stage transfer learning, validation-only threshold freezing), three distinct neural architectures were implemented inside our fault-tolerant YAML training framework (\texttt{17\_Automation/training/}), depicted in Figure~\ref{fig:ch3_training}.
+To test whether higher model capacity or switching from local convolutions to global self-attention fixes cross-generator failure under identical training settings ($224\times 224$ input size, ArtiFact grouped split, seed $42$, two-stage transfer learning, and validation-only cutoff freezing), we implemented three neural backbones in our YAML-driven training pipeline (\texttt{17\_Automation/training/}), shown in Figure~\ref{fig:ch3_training}.
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/FIG0030_v1.pdf}
-  \caption{Configuration-driven FastAI training and fault-tolerant SHA-256 checkpoint architecture validating immutable YAML configurations, split hashes, RNG restoration, and strict validation-only operating threshold freezing.}
+  \includegraphics[width=0.98\textwidth]{figures/FIG0030_v1.pdf}
+  \caption{Configuration-driven training and checkpoint architecture}
   \label{fig:ch3_training}
 \end{figure}
 
@@ -380,7 +380,7 @@ Table~\ref{tab:ch3_backbones} summarizes the structural configuration, parameter
 
 \begin{table}[!htb]
 \centering
-\caption{Architectural specifications of the three deep learning specialists integrated under Module M4.}
+\caption{Specifications of the three deep learning specialists (M4)}
 \label{tab:ch3_backbones}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -426,7 +426,7 @@ All specialists optimize binary cross-entropy loss with Adam decoupled weight de
 \section{Project Plan}
 \label{sec:ch3_plan}
 
-To execute literature synthesis, five-dataset standardization, GPU experimentation, eighteen-module forensic software engineering, full-stack web integration, and thesis preparation systematically across two undergraduate semesters (40 weeks, September 2025 through June 2026), the project followed a gated milestone plan. Semester~1 established the problem formulation, 44-study literature synthesis, open-license five-dataset curation, seven-stage deterministic preprocessing, leakage-free splitting, and initial baseline ResNet-50, LOGO, ablation, and 53-perturbation evaluations. Semester~2 expanded neural benchmarking across EfficientNet-B4 and ViT-B/16, engineered the eighteen-module AI Forensic Analyst core, built the Django REST API and React 18 interface, executed the 16-scenario fault audit and $2{,}700$-case selective governance benchmark, and finalized this thesis report.
+We organized the 39-week schedule (March 2026 to November 2026) around regular supervisor review gates covering dataset curation, baseline stress tests, multi-backbone training, core platform tests, and thesis drafting. Phase~1 (March to mid-July 2026) covered problem definition, the 44-paper review, five-dataset curation, deterministic preprocessing, split generation, and baseline ResNet-50, LOGO, ablation, and 53-perturbation experiments. Phase~2 (mid-July to November 2026) trained EfficientNet-B4 and ViT-B/16, built the eighteen-module AI Forensic Analyst core, implemented the Django API and React 18 interface, ran the 16 fault tests and $2{,}700$-case governance evaluation, and completed this report.
 
 \section{Task Allocation}
 \label{sec:ch3_tasks}
@@ -435,7 +435,7 @@ The complete scope of work was partitioned into nine interdependent engineering 
 
 \begin{table}[!htb]
 \centering
-\caption{Breakdown of research and software engineering work packages (Task 1--Task 9).}
+\caption{Work package breakdown (Task 1--Task 9)}
 \label{tab:ch3_tasks}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -444,23 +444,23 @@ The complete scope of work was partitioned into nine interdependent engineering 
 \toprule
 \textbf{Task ID} & \textbf{Work Package Title} & \textbf{Schedule} & \textbf{Primary Deliverables and Verification Gate} \\
 \midrule
-Task 1 & Topic \& Literature Review & W1--W6 & Research questions, 44-paper synthesis, Tables~\ref{tab:lit_part1}--\ref{tab:gap_mapping}. \\
-Task 2 & Dataset Curation \& EDA & W5--W9 & Five open-license corpora, corruption exclusion list, pixel EDA plots. \\
-Task 3 & Preprocessing \& Splits & W9--W12 & Deterministic 7-stage $224\times 224$ PNG pipeline, 10 SHA-256 splits, 34 tests. \\
-Task 4 & Baseline, LOGO \& Ablations & W12--W17 & Fault-tolerant YAML trainer, ResNet-50, SD LOGO, and 4 one-factor GPU runs. \\
-Task 5 & Stress \& Statistical Audits & W16--W20 & 15-bin calibration, 53 perturbations, 4 external corpora, bootstrap/McNemar tests. \\
-Task 6 & Cross-Paradigm Backbones & W20--W24 & EfficientNet-B4 and ViT-B/16 GPU training and $46{,}369$-image OOD comparison. \\
-Task 7 & 18-Module Forensic Core & W23--W29 & Trust Boundary A/B implementation (M1--M12, M15--M18), 4D confidence, 55 tests. \\
-Task 8 & Web Stack \& 2,700-Case Eval & W28--W33 & 7-app Django API (M13), 14-page React UI (M14), 16 fault cases, $2{,}700$-case benchmark. \\
-Task 9 & Thesis Writing \& Defense & W32--W40 & Standards/BAETE analysis, camera-ready DIU LaTeX thesis, Overleaf bundle, defense. \\
+Task 1 & Topic \& Literature Review & W1--W5 & Research questions, 44-paper synthesis, Tables~\ref{tab:lit_part1}--\ref{tab:gap_mapping}. \\
+Task 2 & Dataset Curation \& EDA & W4--W8 & Five open-license corpora, corruption exclusion list, pixel EDA plots. \\
+Task 3 & Preprocessing \& Splits & W8--W11 & Deterministic 7-stage $224\times 224$ PNG pipeline, 10 SHA-256 splits, 34 tests. \\
+Task 4 & Baseline, LOGO \& Ablations & W11--W16 & Fault-tolerant YAML trainer, ResNet-50, SD LOGO, and 4 one-factor GPU runs. \\
+Task 5 & Stress \& Statistical Audits & W15--W19 & 15-bin calibration, 53 perturbations, 4 external corpora, bootstrap/McNemar tests. \\
+Task 6 & Cross-Paradigm Backbones & W19--W23 & EfficientNet-B4 and ViT-B/16 GPU training and $46{,}369$-image OOD comparison. \\
+Task 7 & 18-Module Forensic Core & W22--W28 & Trust Boundary A/B implementation (M1--M12, M15--M18), 4D confidence, 55 tests. \\
+Task 8 & Web Stack \& 2,700-Case Eval & W27--W32 & 7-app Django API (M13), 14-page React UI (M14), 16 fault cases, $2{,}700$-case benchmark. \\
+Task 9 & Thesis Writing \& Defense & W31--W39 & Standards/BAETE analysis, camera-ready DIU LaTeX thesis, Overleaf bundle, defense. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{figure}[!htb]
   \centering
-  \includegraphics[width=0.94\textwidth]{figures/FIG_th_gantt_v1.pdf}
-  \caption{Chronological Gantt chart of project phases and work package schedule (Task 1--Task 9) across Semesters 1 and 2 (September 2025 -- June 2026).}
+  \includegraphics[width=0.90\textwidth]{figures/FIG_th_gantt_v1.pdf}
+  \caption{Gantt chart of the project schedule (March--November 2026)}
   \label{fig:ch3_gantt}
 \end{figure}
 
@@ -468,4 +468,4 @@ Task 9 & Thesis Writing \& Defense & W32--W40 & Standards/BAETE analysis, camera
 \section{Summary}
 \label{sec:ch3_summary}
 
-This chapter specified the system requirements, eighteen-module trust-bounded architecture, end-to-end working procedure, three-tier web interface, open-license five-dataset benchmark, mathematical fusion and four-dimensional confidence formulations, formal execution algorithm, deep learning specialist architectures, and two-semester task schedule of the AI Forensic Analyst. Chapter~4 next details our experimental environment, mathematical evaluation metrics, and comprehensive empirical and platform verification results.
+This chapter specified the system requirements, eighteen-module architecture, end-to-end working procedure, three-tier web interface, open five-dataset pipeline, fusion and 4D confidence equations, Algorithm~3.1, neural specialists, and March--November 2026 schedule. Chapter~4 next presents our runtime environment, metrics, and empirical test results.

@@ -28,6 +28,7 @@
 \usepackage{xcolor}
 \usepackage{fancyhdr}
 \usepackage{url}
+\usepackage[font=small,skip=5pt,justification=centering,singlelinecheck=true]{caption}
 \usepackage[hidelinks]{hyperref}
 
 % Line and paragraph formatting matching DIU CSE FYDP thesis layout
@@ -117,6 +118,13 @@
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{5pt}
 \setlength{\belowcaptionskip}{3pt}
+
+% Float-only pages start at the top of the page (no vertically centered gaps)
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{10pt plus 2pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
 
 % Compact, readable lists and display math spacing
 \setlist[itemize]{topsep=3pt,itemsep=2.5pt,parsep=0pt,partopsep=0pt,leftmargin=1.8em}

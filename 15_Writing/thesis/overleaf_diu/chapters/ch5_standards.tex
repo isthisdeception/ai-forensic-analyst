@@ -3,7 +3,7 @@
 % ==============================================================================
 \chapter{Engineering Standards and Design Challenges}
 
-Designing an evidentiary digital forensics system requires strict adherence to international software, hardware, cryptographic, and communication standards, alongside careful evaluation of societal consequences, demographic ethics, environmental sustainability, project budgeting, and complex engineering problem-solving criteria. Following the Daffodil International University Department of Computer Science and Engineering accreditation framework, this chapter documents our compliance with engineering standards, evaluates societal, ethical, and United Nations Sustainable Development Goal (SDG) impacts, details chronological project management and financial analysis in Bangladeshi Taka (BDT), and maps our engineering methodology onto BAETE Complex Engineering Problem (\texttt{EP1}--\texttt{EP7}), Knowledge Profile (\texttt{K1}--\texttt{K8}), and Complex Engineering Activity (\texttt{EA1}--\texttt{EA5}) attributes.
+Any digital forensics tool intended for real investigations must comply with software, hardware, cryptographic, and web standards while accounting for social risks, privacy, budgeting, and formal engineering constraints. In this chapter, we examine how our system aligns with technical standards, assess ethical and UN Sustainable Development Goal (SDG) impacts, document the March--November 2026 project schedule and Bangladeshi Taka (BDT) budget, and map our work onto BAETE Complex Engineering Problem (\texttt{EP1}--\texttt{EP7}), Knowledge Profile (\texttt{K1}--\texttt{K8}), and Engineering Activity (\texttt{EA1}--\texttt{EA5}) attributes.
 
 \section{Compliance with the Standards}
 \label{sec:ch5_standards}
@@ -15,7 +15,7 @@ The software architecture and evidentiary workflows of the AI Forensic Analyst w
 
 \begin{itemize}
   \item \textbf{ISO/IEC 27037 (Guidelines for Identification, Collection, Acquisition, and Preservation of Digital Evidence):} Enforced directly through cryptographic SHA-256 intake digests (M1), non-overwriting versioned case upload slots (\texttt{-input-01}, \texttt{-input-02}), append-only \texttt{EVxxxxxx} ledger registration (M5), non-destructive reliability grading that never alters raw collector measurements (M6), and provenance-stamped case reports recording exact Git commit, model, dataset, and threshold identifiers (M12, M15).
-  \item \textbf{FIPS PUB 180-4 (Secure Hash Standard --- SHA-256):} Applied across dataset split zero-leakage verification, atomic GPU epoch checkpoint integrity checks (\texttt{checkpoint\_\allowbreak manifest.json}), and forensic case intake fingerprinting.
+  \item \textbf{FIPS PUB 180-4 (Secure Hash Standard, SHA-256):} Applied across dataset split zero-leakage verification, atomic GPU epoch checkpoint integrity checks (\texttt{checkpoint\_\allowbreak manifest.json}), and forensic case intake fingerprinting.
   \item \textbf{ISO/IEC 25010 (Systems and Software Quality Models):} Addressed across functional suitability (18 single-responsibility modules verified by M17 contracts), reliability (structured eight-mode M16 fault handling with zero silent failures), maintainability (decoupled Trust Boundary A/B packages and 85 automated cross-tier tests), and usability (explicit four-way verdicts and four calibrated confidence gauges).
   \item \textbf{Python PEP 8 and Immutable Configuration Governance:} Enforced through modular package typing, schema-checked YAML training configurations (47 pre-launch checks), and deterministic random-seed management across Python, NumPy, and PyTorch.
   \item \textbf{Anti-Hallucination Evidentiary Integrity:} Enforced programmatically in M10 (marking uncomputed heatmaps explicitly as \texttt{"no\_data"} rather than synthesizing plausible overlays) and M11 (verifying every generated claim against ledger \texttt{EV} IDs and exact numeric values via \texttt{verify\_sentence()}).
@@ -24,7 +24,7 @@ The software architecture and evidentiary workflows of the AI Forensic Analyst w
 \subsection{Hardware and Compute Standards}
 \label{subsec:ch5_hard_std}
 
-At the hardware execution tier, model training and large-scale perturbation stress testing comply with \textbf{IEEE 754-2019} floating-point arithmetic standards and NVIDIA CUDA Compute Capability $7.5$ (\texttt{sm\_75}) tensor-core mixed-precision (\texttt{FP16}/\texttt{FP32}) execution on NVIDIA Tesla T4 GPUs ($16$\,GB GDDR6). Older Pascal-generation GPUs (\texttt{sm\_60}) lacking modern CUDA $12.8$ kernel support were explicitly excluded in our environment lock specification to prevent numerical divergence. Furthermore, the eighteen-module forensic core, Django REST backend, and React web workspace are engineered to execute portably on standard \texttt{x86-64} and \texttt{ARM64} CPU workstations with a mean non-GPU orchestration overhead of only $60.02$\,ms per case, enabling practical investigative deployment without specialized server clusters.
+At the compute tier, model training and perturbation testing follow \textbf{IEEE 754-2019} floating-point rules and NVIDIA CUDA Compute Capability $7.5$ (\texttt{sm\_75}) mixed-precision (\texttt{FP16}/\texttt{FP32}) execution on NVIDIA Tesla T4 GPUs ($16$\,GB GDDR6). Older Pascal GPUs (\texttt{sm\_60}) lacking CUDA $12.8$ support were excluded from our environment lock to avoid numerical drift. Meanwhile, the eighteen-module forensic core, Django backend, and React frontend run on standard \texttt{x86-64} and \texttt{ARM64} CPU machines with a mean non-GPU orchestration time of $60.02$\,ms per case, making deployment feasible without specialized GPU servers.
 
 \subsection{Communication, Media, and Web Accessibility Standards}
 \label{subsec:ch5_comm_std}
@@ -64,7 +64,7 @@ Ethical governance was embedded as a first-class constraint throughout every sta
 \subsection{Sustainability Plan and UN SDG Alignment}
 \label{subsec:ch5_sustainability}
 
-Long-term technical sustainability is guaranteed by the platform's MIT open-source modularity: new neural detectors, calibrated spectral specialists, or audio-visual modalities register cleanly through M4, M7, and M18 contracts without rewriting core ledger, confidence, or UI layers, while locked dependency manifests and 85 automated regression tests prevent software rot. Furthermore, this project directly advances four \textbf{United Nations Sustainable Development Goals (UN SDGs)}:
+Long-term maintainability comes from the platform's MIT open-source modular design: new neural specialists, calibrated signal collectors, or video/audio modules plug into M4, M7, and M18 contracts without changing core ledger or UI code, while locked dependency files and 85 automated tests protect against regressions. This work also contributes to four \textbf{United Nations Sustainable Development Goals (UN SDGs)}:
 \begin{itemize}
   \item \textbf{SDG 16 (Peace, Justice, and Strong Institutions):} Provides auditable, chain-of-custody-compliant digital evidence screening with conservative abstention to support fair legal and journalistic institutions.
   \item \textbf{SDG 10 (Reduced Inequalities):} Audits and mitigates demographic false-positive bias across seven global racial and ethnic groups using FairFace \cite{Karkkainen_2021}.
@@ -79,11 +79,11 @@ Long-term technical sustainability is guaranteed by the platform's MIT open-sour
 \subsection{Project Planning and Task Management}
 \label{subsec:ch5_timeline}
 
-Project execution spanned 40 weeks across two academic semesters (September 2025 through June 2026), controlled by milestone review gates with our supervisor after dataset curation, baseline stress testing, multi-backbone expansion, core platform verification, and manuscript drafting. Table~\ref{tab:ch5_timeline} summarizes the chronological milestone completion timeline.
+Project execution spanned 39 weeks from March 2026 through November 2026, controlled by milestone review gates with our supervisor after dataset curation, baseline stress testing, multi-backbone expansion, core platform verification, and manuscript drafting. Table~\ref{tab:ch5_timeline} summarizes the chronological milestone completion timeline.
 
 \begin{table}[!htb]
 \centering
-\caption{Chronological project execution timeline and completed milestones (September 2025 -- June 2026).}
+\caption{Project execution timeline (March--November 2026)}
 \label{tab:ch5_timeline}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -92,14 +92,14 @@ Project execution spanned 40 weeks across two academic semesters (September 2025
 \toprule
 \textbf{Time Period} & \textbf{Project Phase} & \textbf{Completed Engineering \& Research Milestones} \\
 \midrule
-Sep -- Oct 2025 & Problem \& Literature & Formulated research questions; reviewed 44 studies and 4 dataset works; defined gap matrix. \\
-Oct -- Nov 2025 & Data \& Preprocessing & Curated 5 open-license datasets; ran corruption/pixel EDA; built 7-stage $224$\,px pipeline \& 10 splits. \\
-Nov -- Dec 2025 & Baseline \& Ablations & Built SHA-256 YAML trainer; trained ResNet-50, Stable Diffusion LOGO, and 4 one-factor ablations. \\
-Dec 2025 -- Jan 2026 & Stress \& Statistics & Completed 15-bin calibration, 53 perturbations, 4-corpus OOD audit, and bootstrap/McNemar tests. \\
-Feb -- Mar 2026 & Multi-Backbone Study & Trained EfficientNet-B4 and ViT-B/16 comparators; discovered opposing CNN--ViT OOD polarization. \\
-Mar -- Apr 2026 & 18-Module Core & Engineered Trust Boundary A/B modules (M1--M12, M15--M18), 4D confidence, and 55 core tests. \\
-Apr -- May 2026 & Web \& 2,700-Case Eval & Built 7-app Django API (M13) \& 14-page React UI (M14); passed 16 fault cases \& $2{,}700$-case benchmark. \\
-May -- Jun 2026 & Thesis \& Defense Prep & Completed BAETE/standards audit, camera-ready DIU thesis report, Overleaf bundle, and defense slides. \\
+Mar -- Apr 2026 & Problem \& Literature & Formulated research questions; reviewed 44 studies and 4 dataset works; defined gap matrix. \\
+Apr -- May 2026 & Data \& Preprocessing & Curated 5 open-license datasets; ran corruption/pixel EDA; built 7-stage $224$\,px pipeline \& 10 splits. \\
+May -- Jun 2026 & Baseline \& Ablations & Built SHA-256 YAML trainer; trained ResNet-50, Stable Diffusion LOGO, and 4 one-factor ablations. \\
+Jun -- Jul 2026 & Stress \& Statistics & Completed 15-bin calibration, 53 perturbations, 4-corpus OOD audit, and bootstrap/McNemar tests. \\
+Jul -- Aug 2026 & Multi-Backbone Study & Trained EfficientNet-B4 and ViT-B/16 comparators; discovered opposing CNN--ViT OOD polarization. \\
+Aug -- Sep 2026 & 18-Module Core & Engineered Trust Boundary A/B modules (M1--M12, M15--M18), 4D confidence, and 55 core tests. \\
+Sep -- Oct 2026 & Web \& 2,700-Case Eval & Built 7-app Django API (M13) \& 14-page React UI (M14); passed 16 fault cases \& $2{,}700$-case benchmark. \\
+Oct -- Nov 2026 & Thesis \& Defense Prep & Completed BAETE/standards audit, camera-ready DIU thesis report, Overleaf bundle, and defense slides. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -111,7 +111,7 @@ Because all five benchmark datasets (ArtiFact, DiFF, 140k Real and Fake Faces, S
 
 \begin{table}[!htb]
 \centering
-\caption{Academic project budget and expenditure breakdown in Bangladeshi Taka (BDT).}
+\caption{Project budget breakdown in BDT}
 \label{tab:ch5_budget}
 \footnotesize
 \setlength{\tabcolsep}{6pt}
@@ -143,11 +143,11 @@ Under the Board of Accreditation for Engineering and Technical Education (BAETE)
 
 \begin{table}[!htb]
 \centering
-\caption{Mapping of the AI Forensic Analyst with BAETE Complex Engineering Problem attributes (EP1--EP7).}
+\caption{Mapping with BAETE complex engineering problems (EP1--EP7)}
 \label{tab:ch5_ep}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.10}
+\renewcommand{\arraystretch}{1.01}
 \begin{tabularx}{\textwidth}{@{}l P{1.55in} c Y@{}}
 \toprule
 \textbf{Code} & \textbf{Attribute} & \textbf{Addressed} & \textbf{Project-Specific Engineering Justification} \\
@@ -165,11 +165,11 @@ EP7 & Interdependence & Yes & Coordinates 18 interdependent modules across intak
 
 \begin{table}[!htb]
 \centering
-\caption{Mapping of required engineering foundations with BAETE Knowledge Profile attributes (K1--K8).}
+\caption{Mapping with BAETE knowledge profiles (K1--K8)}
 \label{tab:ch5_wk}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.10}
+\renewcommand{\arraystretch}{1.01}
 \begin{tabularx}{\textwidth}{@{}l P{1.65in} c Y@{}}
 \toprule
 \textbf{Code} & \textbf{Knowledge Profile} & \textbf{Addressed} & \textbf{Application in Thesis Research and Implementation} \\
@@ -193,11 +193,11 @@ Table~\ref{tab:ch5_ea} demonstrates how project execution satisfied all five BAE
 
 \begin{table}[!htb]
 \centering
-\caption{Mapping of project execution with BAETE Complex Engineering Activities (EA1--EA5).}
+\caption{Mapping with BAETE complex engineering activities (EA1--EA5)}
 \label{tab:ch5_ea}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.10}
+\renewcommand{\arraystretch}{1.01}
 \begin{tabularx}{\textwidth}{@{}l P{1.55in} c Y@{}}
 \toprule
 \textbf{Code} & \textbf{Activity Attribute} & \textbf{Addressed} & \textbf{Project-Specific Execution Evidence} \\
@@ -215,4 +215,4 @@ EA5 & Familiarity & Yes & Extended beyond routine classroom classification into 
 \section{Summary}
 \label{sec:ch5_summary}
 
-This chapter verified our compliance with ISO/IEC 27037, FIPS 180-4, ISO/IEC 25010, IEEE 754, REST/JSON, and WCAG 2.1 standards; analyzed societal, ethical, demographic-fairness, and UN SDG impacts; documented our 40-week project timeline and $16{,}500$\,BDT self-supported budget; and established complete coverage of BAETE \texttt{EP1}--\texttt{EP7}, \texttt{K1}--\texttt{K8}, and \texttt{EA1}--\texttt{EA5} accreditation attributes. Chapter~6 concludes the thesis with direct answers to our research questions, a transparent statement of limitations, and our future research roadmap.
+This chapter reviewed compliance with ISO/IEC 27037, FIPS 180-4, ISO/IEC 25010, IEEE 754, REST/JSON, and WCAG 2.1 standards, assessed societal, ethical, and UN SDG impacts, and recorded our March--November 2026 schedule, $16{,}500$\,BDT budget, and BAETE \texttt{EP1}--\texttt{EP7}, \texttt{K1}--\texttt{K8}, and \texttt{EA1}--\texttt{EA5} mappings before Chapter~6 concludes.
