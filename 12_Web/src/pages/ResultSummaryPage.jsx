@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { getCaseImageUrl } from "../api/index.js";
 import {
   Alert,
   Button,
@@ -8,10 +9,12 @@ import {
   EmptyState,
   ErrorState,
   LoadingSpinner,
+  SpecialistBreakdown,
   StatusBadge,
   Timeline,
   VersionBadge,
 } from "../components/index.js";
+import { useSystem } from "../context/SystemContext.jsx";
 import { useInvestigation } from "../hooks/useInvestigation.js";
 import { InvestigationLayout } from "../layouts/InvestigationLayout.jsx";
 
@@ -20,7 +23,7 @@ const CONFIDENCE_META = [
     key: "prediction_confidence",
     label: "1. Prediction Confidence (E4 Calibrated)",
     interpretation:
-      "Empirical validation-set accuracy for the detector's predicted class at its frozen threshold (EVAL0001, split=val), scaled by MOD006 reliability. Never raw P(fake).",
+      "Empirical validation-set accuracy for the detector's predicted class at its frozen threshold (split=val), scaled by MOD006 reliability. Never raw P(fake).",
   },
   {
     key: "evidence_confidence",
@@ -44,7 +47,9 @@ const CONFIDENCE_META = [
 
 export function ResultSummaryPage() {
   const { caseId } = useParams();
-  const { caseDetail, jobStatus, decision, reportJson, loading, error, refresh } =
+  const { apiBaseUrl } = useSystem();
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const { caseDetail, jobStatus, evidence, decision, reportJson, loading, error, refresh } =
     useInvestigation(caseId);
 
   if (loading && !decision && !error) {
@@ -93,6 +98,7 @@ export function ResultSummaryPage() {
   const stamps = reportJson?.version_stamps;
   const reasoningPath = decision.reasoning_path || [];
   const reasoningSteps = meta.reasoning_steps || [];
+  const imageUrl = getCaseImageUrl(caseId, apiBaseUrl);
 
   return (
     <InvestigationLayout
@@ -117,13 +123,29 @@ export function ResultSummaryPage() {
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="text-xs text-slate-400">Four-Way Forensic Decision:</span>
-            <div className="mt-1 flex items-center gap-2">
-              <StatusBadge label={decision.decision} tone={decision.decision} size="md" />
-              <span className="font-mono text-xs text-slate-300">
-                rule: {meta.rule_id || "—"} • lean: {meta.lean || "—"}
-              </span>
+          <div className="flex items-center gap-4">
+            {!thumbFailed ? (
+              <img
+                src={imageUrl}
+                alt={`Case ${caseId} input preview`}
+                onError={() => setThumbFailed(true)}
+                className="h-16 w-16 rounded-lg border border-slate-700 object-cover shadow"
+              />
+            ) : null}
+            <div>
+              <span className="text-xs text-slate-400">Four-Way Forensic Decision:</span>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <StatusBadge label={decision.decision} tone={decision.decision} size="md" />
+                {caseDetail?.analysis_mode ? (
+                  <StatusBadge
+                    label={`Mode: ${caseDetail.analysis_mode.toUpperCase()}`}
+                    tone={caseDetail.analysis_mode === "k3" ? "completed" : "info"}
+                  />
+                ) : null}
+                <span className="font-mono text-xs text-slate-300">
+                  rule: {meta.rule_id || "—"} • lean: {meta.lean || "—"}
+                </span>
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -145,6 +167,8 @@ export function ResultSummaryPage() {
           </div>
         </div>
       </Card>
+
+      <SpecialistBreakdown evidenceItems={evidence?.items || []} caseId={caseId} />
 
       <Card
         title="Four-Dimension Calibrated Confidence Profile (MOD009)"

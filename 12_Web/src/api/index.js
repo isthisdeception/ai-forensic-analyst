@@ -7,10 +7,12 @@ export {
   getCaseDetail,
   getCaseEvidence,
   getCaseExplanation,
+  getCaseImageUrl,
   getCaseReport,
   getCaseStatus,
   getHealth,
   getVersion,
+  listCases,
   uploadCaseImage,
 } from "./forensicApi.js";
 export { httpRequest } from "./http.js";

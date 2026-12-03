@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -93,6 +94,7 @@ class ReportResult:
 
 
 def resolve_git_commit(repo_root: Path = REPO) -> str:
+    env_commit = os.environ.get("FORENSIC_GIT_COMMIT", "").strip()
     try:
         out = subprocess.check_output(
             ["git", "rev-parse", "HEAD"],
@@ -101,9 +103,10 @@ def resolve_git_commit(repo_root: Path = REPO) -> str:
             text=True,
             timeout=5,
         )
-        return out.strip()
+        resolved = out.strip()
+        return resolved or env_commit
     except Exception:
-        return ""
+        return env_commit
 
 
 def resolve_version_stamps(

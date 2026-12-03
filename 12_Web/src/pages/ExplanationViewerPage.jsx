@@ -1,19 +1,23 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
+import { getCaseImageUrl } from "../api/index.js";
 import {
   Alert,
   Card,
   EmptyState,
   ErrorState,
+  GradCamCanvas,
   LoadingSpinner,
   StatusBadge,
   Table,
 } from "../components/index.js";
+import { useSystem } from "../context/SystemContext.jsx";
 import { useInvestigation } from "../hooks/useInvestigation.js";
 import { InvestigationLayout } from "../layouts/InvestigationLayout.jsx";
 
 export function ExplanationViewerPage() {
   const { caseId } = useParams();
+  const { apiBaseUrl } = useSystem();
   const { caseDetail, decision, explanation, loading, error, refresh } =
     useInvestigation(caseId);
 
@@ -36,6 +40,10 @@ export function ExplanationViewerPage() {
   const methods = explanation?.methods || [];
   const reasoning = explanation?.reasoning || null;
   const sentences = reasoning?.sentences || [];
+  const gradCamEntry = methods.find(
+    (m) => m.method === "grad_cam" && m.status === "recorded" && m.data?.values
+  );
+  const imageUrl = getCaseImageUrl(caseId, apiBaseUrl);
 
   return (
     <InvestigationLayout
@@ -45,8 +53,16 @@ export function ExplanationViewerPage() {
       activeTab="explanation"
     >
       <Alert title="Canonical Figure Policy (A.9 & MOD010)" tone="info">
-        Explainability records are strictly <strong>data only</strong> (<code>{explanation?.figure_policy || "A.9_data_only_no_rendered_images"}</code>). No rendered heatmap images are fabricated; uncollected methods explicitly report <code>no_data</code>.
+        Explainability records are strictly <strong>data only</strong> (
+        <code>{explanation?.figure_policy || "A.9_data_only_no_rendered_images"}</code>). No
+        rendered heatmap images are fabricated by the backend; uncollected methods explicitly report{" "}
+        <code>no_data</code>. When numeric Grad-CAM matrices are recorded, the browser renders an
+        interactive canvas preview client-side.
       </Alert>
+
+      {gradCamEntry ? (
+        <GradCamCanvas mapData={gradCamEntry.data} imageUrl={imageUrl} caseId={caseId} />
+      ) : null}
 
       <Card
         title="Explainability Method Data (MOD010)"
@@ -92,7 +108,7 @@ export function ExplanationViewerPage() {
                 header: "Numeric Map Data (A.9 Data-Only)",
                 render: (row) =>
                   row.data ? (
-                    <pre className="max-w-md overflow-x-auto rounded bg-slate-950 p-2 font-mono text-[11px] text-slate-200">
+                    <pre className="max-h-32 max-w-md overflow-auto rounded bg-slate-950 p-2 font-mono text-[11px] text-slate-200">
                       {JSON.stringify(row.data)}
                     </pre>
                   ) : (

@@ -14,6 +14,7 @@ from evidence.collectors import builtin_collectors
 from evidence.collectors.deep_learning_specialist import DeepLearningCollector
 from evidence.collectors.deep_learning_specialist.collector import Predictor
 from evidence.collectors.deep_learning_specialist.lookup import REPO
+from evidence.collectors.explainability_input import ExplainabilityInputCollector
 from evidence.item import SCHEMA_VERSION, EvidenceCollector
 from evidence.layer import CollectionResult, run_collectors
 from evidence.registry import register
@@ -65,6 +66,73 @@ class InvestigationResult:
     execution_time_seconds: float = 0.0
 
 
+def _merge_grad_cam_maps(maps: list[dict]) -> tuple[dict | None, str | None]:
+    """Combine one or more Policy A.9 numeric Grad-CAM grids into a single data-only payload."""
+
+    valid = [m for m in maps if isinstance(m, dict) and isinstance(m.get("values"), list) and m.get("values")]
+    if not valid:
+        return None, None
+    if len(valid) == 1:
+        only = dict(valid[0])
+        return only, str(only.get("model_id") or "") or None
+
+    rows = len(valid[0]["values"])
+    cols = len(valid[0]["values"][0])
+    compatible = [
+        m for m in valid
+        if len(m["values"]) == rows and all(isinstance(r, list) and len(r) == cols for r in m["values"])
+    ]
+    if not compatible:
+        only = dict(valid[0])
+        return only, str(only.get("model_id") or "") or None
+
+    mean_grid: list[list[float]] = []
+    best_r, best_c, best_val = 0, 0, -1.0
+    total = 0.0
+    for r in range(rows):
+        row_vals: list[float] = []
+        for c in range(cols):
+            val = round(sum(float(m["values"][r][c]) for m in compatible) / len(compatible), 4)
+            row_vals.append(val)
+            total += val
+            if val > best_val:
+                best_val, best_r, best_c = val, r, c
+        mean_grid.append(row_vals)
+
+    flat = [v for row in mean_grid for v in row]
+    model_ids = [str(m.get("model_id") or f"specialist_{idx}") for idx, m in enumerate(compatible)]
+    return {
+        "mode": "multi_specialist_consensus",
+        "grid_rows": rows,
+        "grid_cols": cols,
+        "target_side": "positive_class",
+        "min": round(min(flat), 4),
+        "max": round(max(flat), 4),
+        "mean": round(total / max(1, len(flat)), 4),
+        "hotspot": {"row": best_r, "col": best_c, "value": round(best_val, 4)},
+        "values": mean_grid,
+        "specialists": {str(m.get("model_id") or f"specialist_{idx}"): m for idx, m in enumerate(compatible)},
+    }, "+".join(model_ids)
+
+
+class _DeferredGradCamCollector:
+    """Forwards Policy A.9 numeric Grad-CAM data emitted by specialist collectors into `explainability_input`."""
+
+    evidence_type = "explainability_input"
+
+    def __init__(self, dl_collectors: list[DeepLearningCollector]) -> None:
+        self._dl_collectors = dl_collectors
+
+    def collect(self, context):
+        maps = [c.last_grad_cam for c in self._dl_collectors if c.last_grad_cam is not None]
+        merged, merged_model_id = _merge_grad_cam_maps(maps)
+        return ExplainabilityInputCollector(
+            method="grad_cam",
+            map_data=merged,
+            model_id=merged_model_id,
+        ).collect(context)
+
+
 def run_investigation(
     *,
     filename: str,
@@ -75,8 +143,10 @@ def run_investigation(
     face_counter: FaceCounter,
     case_id: str = "",
     model_id: str = "MODEL0001",
-    predictor: Predictor | None = None,
+    specialist_model_ids: tuple[str, ...] | list[str] | None = None,
+    predictor: Predictor | dict[str, Predictor] | None = None,
     artifact_root: Path | None = None,
+    device: str = "cpu",
     detector_timeout_seconds: float | None = None,
     extra_collectors: list[EvidenceCollector] | None = None,
     collectors_override: list[EvidenceCollector] | None = None,
@@ -154,22 +224,39 @@ def run_investigation(
     if not img_val.passed:
         return finalize_failed(input_id=input_id)
 
-    # 3. MOD003 + MOD004 — Evidence Collection & Deep Learning Specialist
+    # 3. MOD003 + MOD004 — Evidence Collection & Deep Learning Specialist(s)
     mark_stage("Running Analysis")
     mark_stage("Collecting Evidence")
+    resolved_specialists = (
+        tuple(dict.fromkeys(m.strip() for m in specialist_model_ids if m and m.strip()))
+        if specialist_model_ids
+        else (model_id,)
+    )
+    if not resolved_specialists:
+        resolved_specialists = (model_id,)
+    effective_ev_val_config = evidence_validation_config
+    if effective_ev_val_config is None and len(resolved_specialists) > 1:
+        effective_ev_val_config = EvidenceValidationConfig.calibrated_artifact_val()
+
     if collectors_override is not None:
         collector_list = list(collectors_override)
     else:
-        collector_list = list(builtin_collectors(face_counter).values())
-        collector_list.append(
-            DeepLearningCollector(
-                model_id,
-                repo=repo_root,
-                predictor=predictor,
-                artifact_root=artifact_root,
-                timeout_seconds=detector_timeout_seconds,
+        builtins = builtin_collectors(face_counter)
+        base_collectors = [c for name, c in builtins.items() if name != "explainability_input"]
+        dl_collectors: list[DeepLearningCollector] = []
+        for mid in resolved_specialists:
+            spec_predictor = predictor.get(mid) if isinstance(predictor, dict) else predictor
+            dl_collectors.append(
+                DeepLearningCollector(
+                    mid,
+                    repo=repo_root,
+                    predictor=spec_predictor,
+                    artifact_root=artifact_root,
+                    timeout_seconds=detector_timeout_seconds,
+                    device=device,
+                )
             )
-        )
+        collector_list = [*base_collectors, *dl_collectors, _DeferredGradCamCollector(dl_collectors)]
         if extra_collectors:
             collector_list.extend(extra_collectors)
 
@@ -190,7 +277,7 @@ def run_investigation(
         collector_ev_ids,
         storage_root=storage_root,
         case_id=resolved_case_id,
-        config=evidence_validation_config,
+        config=effective_ev_val_config,
     )
     out.validated_evidence = val_res
     validated_collector_ids = [item.evidence_id for item in val_res.items if item.evidence_id]
@@ -203,7 +290,7 @@ def run_investigation(
         case_id=resolved_case_id,
         strategy_id=strategy_id,
         storage_root=storage_root,
-        validation_config=evidence_validation_config,
+        validation_config=effective_ev_val_config,
     )
     out.fusion = fus_res
     if fus_res.failures or fus_res.validated is None or fus_res.fused is None:
@@ -218,7 +305,7 @@ def run_investigation(
         storage_root=storage_root,
         failure_count=prior_failures_before_conf,
         repo_root=repo_root,
-        validation_config=evidence_validation_config,
+        validation_config=effective_ev_val_config,
     )
     out.confidence = conf_res
     if conf_res.failures or conf_res.validated is None or conf_res.confidence_item is None:

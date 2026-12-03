@@ -26,6 +26,8 @@ from apps.forensic_engine import (
     case_exists,
     get_case_detail,
     get_job_status,
+    list_cases,
+    resolve_case_image,
     submit_investigation_upload,
 )
 from apps.health import check_system_health
@@ -37,6 +39,7 @@ from .serializers import (
     CaseCreateResponseSerializer,
     CaseDetailResponseSerializer,
     CaseEvidenceResponseSerializer,
+    CaseListResponseSerializer,
     CaseStatusResponseSerializer,
     CaseUploadRequestSerializer,
     CaseUploadResponseSerializer,
@@ -102,7 +105,18 @@ def _validate_case_id_or_error(config: BackendConfig, case_id: str) -> Response 
 
 
 class CaseCreateView(ForensicAPIView):
-    """`POST /cases` — allocate a new immutable `CASExxxxxx` identifier."""
+    """`GET /cases` (list recent cases) and `POST /cases` (allocate a new immutable `CASExxxxxx` identifier)."""
+
+    def get(self, request: Request) -> Response:
+        cfg = get_active_config()
+        raw_limit = request.query_params.get("limit", "50").strip()
+        try:
+            limit = int(raw_limit)
+        except ValueError:
+            limit = 50
+        cases = list_cases(cfg, limit=limit)
+        out = CaseListResponseSerializer({"count": len(cases), "cases": cases})
+        return Response(out.data, status=status.HTTP_200_OK)
 
     def post(self, request: Request) -> Response:
         cfg = get_active_config()
@@ -120,7 +134,9 @@ class CaseCreateView(ForensicAPIView):
         allocated = allocate_case(
             cfg,
             model_id=validated.get("model_id"),
-            configuration=validated.get("configuration", "rule_based/e4_calibrated_v1"),
+            analysis_mode=validated.get("analysis_mode"),
+            specialist_models=validated.get("specialist_models"),
+            configuration=validated.get("configuration"),
         )
         out = CaseCreateResponseSerializer(allocated)
         return Response(out.data, status=status.HTTP_201_CREATED)
@@ -322,6 +338,31 @@ class CaseReportView(ForensicAPIView):
         if fmt == "json":
             return Response(content, status=status.HTTP_200_OK)
         return HttpResponse(content, content_type=content_type, status=status.HTTP_200_OK)
+
+
+class CaseImageView(ForensicAPIView):
+    """`GET /cases/{id}/image` — serve the stored case input image safely for UI preview and Grad-CAM canvas overlay."""
+
+    def get(self, request: Request, case_id: str) -> Response | HttpResponse:
+        cfg = get_active_config()
+        err = _validate_case_id_or_error(cfg, case_id)
+        if err is not None:
+            return err
+        found = resolve_case_image(cfg, case_id)
+        if found is None:
+            return Response(
+                make_error_envelope(
+                    detail=f"no accepted input image is available for {case_id}",
+                    name="unexpected_error",
+                    module_id=MODULE_ID,
+                    case_id=case_id,
+                ),
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        image_path, content_type = found
+        response = HttpResponse(image_path.read_bytes(), content_type=content_type, status=status.HTTP_200_OK)
+        response["Cache-Control"] = "private, max-age=3600"
+        return response
 
 
 class HealthView(ForensicAPIView):

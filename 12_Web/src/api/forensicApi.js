@@ -1,8 +1,9 @@
 /**
- * Canonical 10-endpoint REST client (`12_Web/api_client_spec.md` & `13_Backend/api_spec/api_spec.md`).
+ * Canonical REST client (`12_Web/api_client_spec.md` & `13_Backend/api_spec/api_spec.md`).
  * Zero inference or probability interpretation: returns backend records unchanged.
  */
 
+import { getApiBaseUrl } from "./config.js";
 import { httpRequest } from "./http.js";
 
 export const PROGRESS_STAGES = Object.freeze([
@@ -17,13 +18,30 @@ export const PROGRESS_STAGES = Object.freeze([
   "Complete",
 ]);
 
-export async function createCase({ modelId, configuration, ...httpOpts } = {}) {
+export async function createCase({
+  modelId,
+  analysisMode,
+  specialistModels,
+  configuration,
+  ...httpOpts
+} = {}) {
   const payload = {};
   if (modelId) payload.model_id = modelId;
+  if (analysisMode) payload.analysis_mode = analysisMode;
+  if (Array.isArray(specialistModels) && specialistModels.length > 0) {
+    payload.specialist_models = specialistModels;
+  }
   if (configuration) payload.configuration = configuration;
   return httpRequest("/cases", {
     method: "POST",
     body: payload,
+    ...httpOpts,
+  });
+}
+
+export async function listCases({ limit = 50, ...httpOpts } = {}) {
+  return httpRequest(`/cases?limit=${encodeURIComponent(limit)}`, {
+    method: "GET",
     ...httpOpts,
   });
 }
@@ -34,6 +52,11 @@ export async function getCaseDetail(caseId, httpOpts = {}) {
     caseId,
     ...httpOpts,
   });
+}
+
+export function getCaseImageUrl(caseId, baseUrl) {
+  const root = (baseUrl || getApiBaseUrl()).replace(/\/+$/, "");
+  return `${root}/cases/${encodeURIComponent(caseId)}/image`;
 }
 
 export async function uploadCaseImage(caseId, file, httpOpts = {}) {

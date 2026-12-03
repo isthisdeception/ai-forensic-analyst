@@ -21,6 +21,8 @@ export function SystemInfoPage() {
     status: passed ? "ok" : "degraded",
   }));
 
+  const availableModels = Array.isArray(version?.available_models) ? version.available_models : [];
+
   return (
     <div className="space-y-6">
       <Card
@@ -51,7 +53,7 @@ export function SystemInfoPage() {
         <MetricCard
           label="System & API Version"
           value={`v${version?.system_version || "0.1.0"}`}
-          detail={`API v${version?.api_version || "0.1.0"}`}
+          detail={`API v${version?.api_version || "0.1.0"} • Default ${(version?.default_analysis_mode || "k1").toUpperCase()}`}
         />
         <MetricCard
           label="Git Commit SHA"
@@ -84,7 +86,12 @@ export function SystemInfoPage() {
               { key: "value", header: "Value" },
             ]}
             rows={[
-              { id: "model_id", field: "Model ID", value: version?.model_id || "MODEL0001" },
+              { id: "model_id", field: "Primary Model ID", value: version?.model_id || "MODEL0001" },
+              {
+                id: "specialists",
+                field: "K=3 Specialist Ensemble",
+                value: (version?.default_specialist_models || ["MODEL0001", "MODEL0003", "MODEL0004"]).join(", "),
+              },
               { id: "model_version", field: "Model Version", value: version?.model_version || "1.0" },
               { id: "dataset_id", field: "Dataset & Pipeline ID", value: version?.dataset_id || "DS0001/v1.0/PP0001" },
               { id: "experiment_id", field: "Experiment ID", value: version?.experiment_id || "EXP0001" },
@@ -94,6 +101,52 @@ export function SystemInfoPage() {
           />
         </Card>
       </div>
+
+      {availableModels.length > 0 ? (
+        <Card
+          title="Registered Deep-Learning Specialists (MOD004 Artifact & Cache Status)"
+          subtitle="Checked on disk and in RAM without triggering model loading"
+        >
+          <Table
+            caption="Specialist models"
+            columns={[
+              { key: "model_id", header: "Model ID" },
+              { key: "architecture", header: "Architecture" },
+              { key: "experiment_id", header: "Experiment" },
+              {
+                key: "threshold",
+                header: "Frozen Threshold (τ)",
+                render: (row) => (
+                  <span className="font-mono">
+                    {typeof row.threshold === "number" ? row.threshold.toFixed(4) : "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "artifact_present",
+                header: "Weight Export (.pkl)",
+                render: (row) => (
+                  <StatusBadge
+                    label={row.artifact_present ? "Mounted" : "Not Mounted"}
+                    tone={row.artifact_present ? "completed" : "Unknown"}
+                  />
+                ),
+              },
+              {
+                key: "cached_in_memory",
+                header: "RAM Cache",
+                render: (row) => (
+                  <StatusBadge
+                    label={row.cached_in_memory ? "Warm" : "Cold"}
+                    tone={row.cached_in_memory ? "completed" : "info"}
+                  />
+                ),
+              },
+            ]}
+            rows={availableModels.map((m) => ({ ...m, id: m.model_id }))}
+          />
+        </Card>
+      ) : null}
     </div>
   );
 }

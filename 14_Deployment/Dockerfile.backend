@@ -1,0 +1,55 @@
+# Production Backend Dockerfile (Django + DRF + Gunicorn + 18-module AI Forensic Analyst + CPU PyTorch/FastAI/timm)
+# Build from repository root:
+#   docker build -f 14_Deployment/Dockerfile.backend --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t ai-forensic-backend .
+
+FROM python:3.11-slim AS runtime
+
+ARG GIT_COMMIT=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    FORENSIC_GIT_COMMIT=${GIT_COMMIT} \
+    DJANGO_SETTINGS_MODULE=forensic_backend.settings
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        libgl1 \
+        libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install web + ML CPU dependencies in cached layers
+COPY 13_Backend/requirements.txt /app/13_Backend/requirements.txt
+COPY 14_Deployment/requirements-ml.txt /app/14_Deployment/requirements-ml.txt
+RUN pip install --upgrade pip \
+    && pip install -r /app/13_Backend/requirements.txt \
+    && pip install -r /app/14_Deployment/requirements-ml.txt
+
+# Copy only runtime forensic modules, registries, calibration metrics, backend, and deploy scripts
+COPY 05_Models/model_registry.csv /app/05_Models/model_registry.csv
+COPY 06_Experiments/EXP0001/metrics /app/06_Experiments/EXP0001/metrics
+COPY 06_Experiments/EXP0007/metrics /app/06_Experiments/EXP0007/metrics
+COPY 06_Experiments/EXP0008/metrics /app/06_Experiments/EXP0008/metrics
+COPY 08_Evaluation/EVAL0001/confidence_distribution.csv /app/08_Evaluation/EVAL0001/confidence_distribution.csv
+COPY 08_Evaluation/EVAL0001/calibration_summary.csv /app/08_Evaluation/EVAL0001/calibration_summary.csv
+COPY 11_AI_Forensic_System /app/11_AI_Forensic_System
+COPY 13_Backend /app/13_Backend
+COPY 14_Deployment/gunicorn /app/14_Deployment/gunicorn
+COPY 14_Deployment/scripts /app/14_Deployment/scripts
+
+RUN sed -i 's/\r$//' /app/14_Deployment/scripts/*.sh \
+    && chmod +x /app/14_Deployment/scripts/backend_entrypoint.sh \
+    && useradd --create-home --shell /bin/bash forensic \
+    && mkdir -p /app/runtime/cases /app/runtime/logs /app/runtime/registries /app/models \
+    && chown -R forensic:forensic /app/runtime /app/models /app/13_Backend/media
+
+USER forensic
+WORKDIR /app/13_Backend
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8000/api/v1/health || exit 1
+
+ENTRYPOINT ["/app/14_Deployment/scripts/backend_entrypoint.sh"]
