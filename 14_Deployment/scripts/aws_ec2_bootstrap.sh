@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # One-command AWS EC2 (Ubuntu 22.04 / 24.04 LTS) bootstrap for AI Forensic Analyst Web Platform.
 # Usage on a fresh EC2 instance:
-#   curl -fsSL https://raw.githubusercontent.com/isthisdeception/thesis/main/14_Deployment/scripts/aws_ec2_bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/isthisdeception/ai-forensic-analyst/main/14_Deployment/scripts/aws_ec2_bootstrap.sh | bash
 # Or from a cloned repo:
 #   bash 14_Deployment/scripts/aws_ec2_bootstrap.sh [DOMAIN_OR_IP] [S3_MODEL_URI]
 
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/isthisdeception/thesis.git}"
+REPO_URL="${REPO_URL:-https://github.com/isthisdeception/ai-forensic-analyst.git}"
 APP_DIR="${APP_DIR:-/opt/ai-forensic-analyst}"
 CUSTOM_HOST="${1:-}"
 S3_MODEL_URI="${2:-${S3_MODEL_URI:-}}"
