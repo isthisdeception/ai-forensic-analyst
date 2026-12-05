@@ -11,37 +11,44 @@ import {
   LoadingSpinner,
   SpecialistBreakdown,
   StatusBadge,
+  TechnicalDetailsDrawer,
   Timeline,
   VersionBadge,
 } from "../components/index.js";
 import { useSystem } from "../context/SystemContext.jsx";
 import { useInvestigation } from "../hooks/useInvestigation.js";
 import { InvestigationLayout } from "../layouts/InvestigationLayout.jsx";
+import {
+  humanizeDecision,
+  humanizeLimitation,
+  humanizeMode,
+  humanizeRule,
+} from "../utils/humanize.js";
 
 const CONFIDENCE_META = [
   {
     key: "prediction_confidence",
-    label: "1. Prediction Confidence (E4 Calibrated)",
+    label: "1. Detector Accuracy",
     interpretation:
-      "Empirical validation-set accuracy for the detector's predicted class at its frozen threshold (split=val), scaled by MOD006 reliability. Never raw P(fake).",
+      "How accurate this AI model has been on validated test images for the same type of prediction.",
   },
   {
     key: "evidence_confidence",
-    label: "2. Evidence Confidence (MOD006 Body)",
+    label: "2. Image & Signal Quality",
     interpretation:
-      "Mean MOD006 reliability weight across the case's validated collector items (high=1.0, medium=0.6, low=0.3, unusable=0.0), penalized when validation flags conflicts.",
+      "Overall quality and consistency across all visual forensic checks run on your uploaded image.",
   },
   {
     key: "system_confidence",
-    label: "3. System Confidence (Execution Health)",
+    label: "3. Analysis Health",
     interpretation:
-      "Fraction of usable validated collector items among all collector attempts, refused IDs, and prior MOD016 case failures.",
+      "Whether every check and AI model completed cleanly without missing files, errors, or skipped steps.",
   },
   {
     key: "decision_confidence",
-    label: "4. Decision Confidence (Cited by MOD008)",
+    label: "4. Overall Trust Score",
     interpretation:
-      "Forensic certainty attached to the conclusion: weighted blend bounded by weak evidence/system health and discounted for single-source or contested leans.",
+      "Combined reliability of this verdict—automatically lowered when image signals are weak or detectors disagree.",
   },
 ];
 
@@ -55,7 +62,7 @@ export function ResultSummaryPage() {
   if (loading && !decision && !error) {
     return (
       <InvestigationLayout caseId={caseId} caseDetail={caseDetail} activeTab="result">
-        <LoadingSpinner label="Loading forensic decision and confidence records…" />
+        <LoadingSpinner label="Loading analysis verdict and reliability profile…" />
       </InvestigationLayout>
     );
   }
@@ -76,12 +83,12 @@ export function ResultSummaryPage() {
           failures.map((f) => <ErrorState key={f.failure_id || f.name} error={f} />)
         ) : (
           <EmptyState
-            title="No decision record available for this case"
-            description="The investigation may still be running or stopped at the validation gate before MOD008 ran."
+            title="No verdict available yet"
+            description="The analysis may still be running, or the photo did not pass the initial face/quality check."
             action={
               <Link to={`/cases/${caseId}/progress`}>
                 <Button variant="primary" size="sm">
-                  Check Investigation Progress
+                  Check Analysis Progress
                 </Button>
               </Link>
             }
@@ -99,6 +106,7 @@ export function ResultSummaryPage() {
   const reasoningPath = decision.reasoning_path || [];
   const reasoningSteps = meta.reasoning_steps || [];
   const imageUrl = getCaseImageUrl(caseId, apiBaseUrl);
+  const decisionInfo = humanizeDecision(decision.decision);
 
   return (
     <InvestigationLayout
@@ -108,60 +116,49 @@ export function ResultSummaryPage() {
       activeTab="result"
     >
       <Card
-        title="Evidence-Based Case Decision (MOD008)"
-        subtitle="Derived strictly from validated fused evidence (MOD007) and calibrated confidence (MOD009) — never raw image bytes or bare softmax"
-        actions={
-          stamps ? (
-            <VersionBadge
-              systemVersion={stamps.system_version}
-              modelId={stamps.model_id}
-              gitCommit={stamps.git_commit}
-              datasetId={stamps.dataset_id}
-              experimentId={stamps.experiment_id}
-            />
-          ) : null
-        }
+        title="Authenticity Verdict"
+        subtitle="Combined outcome from AI detection models, visual forensic checks, and calibrated reliability scoring"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {!thumbFailed ? (
               <img
                 src={imageUrl}
-                alt={`Case ${caseId} input preview`}
+                alt={`Uploaded preview for ${caseId}`}
                 onError={() => setThumbFailed(true)}
-                className="h-16 w-16 rounded-lg border border-slate-700 object-cover shadow"
+                className="h-20 w-20 rounded-xl border border-slate-700 object-cover shadow"
               />
             ) : null}
             <div>
-              <span className="text-xs text-slate-400">Four-Way Forensic Decision:</span>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <StatusBadge label={decision.decision} tone={decision.decision} size="md" />
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge label={decisionInfo.badge} tone={decisionInfo.tone} size="md" />
                 {caseDetail?.analysis_mode ? (
                   <StatusBadge
-                    label={`Mode: ${caseDetail.analysis_mode.toUpperCase()}`}
+                    label={humanizeMode(caseDetail.analysis_mode)}
                     tone={caseDetail.analysis_mode === "k3" ? "completed" : "info"}
                   />
                 ) : null}
-                <span className="font-mono text-xs text-slate-300">
-                  rule: {meta.rule_id || "—"} • lean: {meta.lean || "—"}
-                </span>
               </div>
+              <p className="mt-2 text-sm font-semibold text-slate-100">{decisionInfo.title}</p>
+              <p className="mt-0.5 max-w-xl text-xs text-slate-400">
+                {humanizeRule(meta.rule_id, meta.lean)}
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to={`/cases/${caseId}/evidence`}>
-              <Button variant="secondary" size="sm">
-                Inspect Evidence ({reasoningPath.length})
+            <Link to={`/cases/${caseId}/explanation`}>
+              <Button variant="primary" size="sm">
+                View Heatmap & Reasoning
               </Button>
             </Link>
-            <Link to={`/cases/${caseId}/explanation`}>
+            <Link to={`/cases/${caseId}/evidence`}>
               <Button variant="secondary" size="sm">
-                View Explanation & Reasoning
+                Forensic Checks ({reasoningPath.length})
               </Button>
             </Link>
             <Link to={`/cases/${caseId}/report`}>
-              <Button variant="primary" size="sm">
-                Open Reproducible Report
+              <Button variant="outline" size="sm">
+                Full Report
               </Button>
             </Link>
           </div>
@@ -171,8 +168,8 @@ export function ResultSummaryPage() {
       <SpecialistBreakdown evidenceItems={evidence?.items || []} caseId={caseId} />
 
       <Card
-        title="Four-Dimension Calibrated Confidence Profile (MOD009)"
-        subtitle="Softmax probability is not forensic certainty; empty (null) values remain explicitly empty"
+        title="How Reliable Is This Result?"
+        subtitle="Four independent reliability measures—any score that cannot be safely estimated is left honestly blank"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {CONFIDENCE_META.map((item) => (
@@ -192,56 +189,100 @@ export function ResultSummaryPage() {
         .map((warn) => (
           <Alert
             key={warn.failure_id || warn.name}
-            title="Low Decision Confidence Warning (MOD016)"
             tone="warning"
             failureRecord={warn}
           />
         ))}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card
-          title="Cited Evidence Reasoning Path"
-          subtitle={`Fused ID: ${decision.fused_evidence_id} • Confidence ID: ${decision.confidence_evidence_id}`}
-        >
-          <div className="mb-3 flex flex-wrap gap-1.5">
-            {reasoningPath.map((evId) => (
-              <Link
-                key={evId}
-                to={`/cases/${caseId}/evidence`}
-                className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-xs text-sky-300 hover:border-sky-500"
-              >
-                {evId}
-              </Link>
+      <Card
+        title="Important Notes & Recommendations"
+        subtitle="Key caveats to keep in mind when interpreting this analysis"
+      >
+        {limitations.length > 0 ? (
+          <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-300">
+            {limitations.map((lim, idx) => (
+              <li key={idx}>{humanizeLimitation(lim)}</li>
             ))}
-          </div>
-          {reasoningSteps.length > 0 ? <Timeline steps={reasoningSteps} /> : null}
-        </Card>
-
-        <Card
-          title="Forensic Limitations & Recommendations (MOD012)"
-          subtitle="Explicit disclosure of missing confidences, single-source leans, and E7/E8/E9 boundaries"
-        >
-          {limitations.length > 0 ? (
-            <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-300">
-              {limitations.map((lim, idx) => (
-                <li key={idx}>{lim}</li>
+          </ul>
+        ) : (
+          <p className="text-xs text-slate-400">No special limitations were flagged for this image.</p>
+        )}
+        {recommendations.length > 0 ? (
+          <div className="mt-4 border-t border-slate-800 pt-3">
+            <p className="text-xs font-semibold text-slate-200">Suggested Next Steps</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-sky-300">
+              {recommendations.map((rec, idx) => (
+                <li key={idx}>{humanizeLimitation(rec)}</li>
               ))}
             </ul>
-          ) : (
-            <p className="text-xs text-slate-400">No additional limitations recorded.</p>
-          )}
-          {recommendations.length > 0 ? (
-            <div className="mt-4 border-t border-slate-800 pt-3">
-              <p className="text-xs font-semibold text-slate-200">Recommendations</p>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-sky-200">
-                {recommendations.map((rec, idx) => (
-                  <li key={idx}>{rec}</li>
-                ))}
-              </ul>
+          </div>
+        ) : null}
+      </Card>
+
+      <TechnicalDetailsDrawer
+        title="Technical & Audit Details (Thesis Provenance)"
+        subtitle="Raw MOD008/MOD009 rule metadata, cited EV IDs, and version stamps for academic review"
+        testId="result-technical-details"
+      >
+        <div className="space-y-4">
+          {stamps ? (
+            <VersionBadge
+              systemVersion={stamps.system_version}
+              modelId={stamps.model_id}
+              gitCommit={stamps.git_commit}
+              datasetId={stamps.dataset_id}
+              experimentId={stamps.experiment_id}
+            />
+          ) : null}
+
+          <dl className="grid grid-cols-1 gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3 font-mono text-[11px] sm:grid-cols-4">
+            <div>
+              <dt className="text-slate-400">Raw Decision (MOD008)</dt>
+              <dd className="text-slate-100">{decision.decision}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">Rule ID / Lean</dt>
+              <dd className="text-slate-100">
+                {meta.rule_id || "—"} ({meta.lean || "—"})
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">Fused Evidence ID</dt>
+              <dd className="text-sky-300">{decision.fused_evidence_id || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">Confidence Evidence ID</dt>
+              <dd className="text-sky-300">{decision.confidence_evidence_id || "—"}</dd>
+            </div>
+          </dl>
+
+          <div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Cited Evidence Registry IDs ({reasoningPath.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {reasoningPath.map((evId) => (
+                <Link
+                  key={evId}
+                  to={`/cases/${caseId}/evidence`}
+                  className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-xs text-sky-300 hover:border-sky-500"
+                >
+                  {evId}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {reasoningSteps.length > 0 ? (
+            <div>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Decision Trace Steps
+              </p>
+              <Timeline steps={reasoningSteps} />
             </div>
           ) : null}
-        </Card>
-      </div>
+        </div>
+      </TechnicalDetailsDrawer>
     </InvestigationLayout>
   );
 }

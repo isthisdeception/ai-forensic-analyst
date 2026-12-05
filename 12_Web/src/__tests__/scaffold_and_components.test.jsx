@@ -247,10 +247,10 @@ describe("STEP-064 Frontend Scaffold, API Client, and 24-Component Library", () 
 
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "56");
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "0.971745");
-    expect(screen.getByTestId("gauge-val-decision_confidence")).toHaveTextContent("Empty (not estimated)");
+    expect(screen.getByTestId("gauge-val-decision_confidence")).toHaveTextContent("Not estimated");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("tablist")).toBeInTheDocument();
-    expect(screen.getAllByText(/Decision: Inconclusive/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Verdict: Inconclusive/i).length).toBeGreaterThan(0);
   });
 
   it("renders the App shell and ErrorBoundary fallback cleanly", () => {
@@ -265,7 +265,7 @@ describe("STEP-064 Frontend Scaffold, API Client, and 24-Component Library", () 
     );
     expect(
       screen.getByRole("heading", {
-        name: /AI Forensic Analyst — Evidence-Driven Investigation Platform/i,
+        name: /AI Forensic Analyst/i,
       })
     ).toBeInTheDocument();
 

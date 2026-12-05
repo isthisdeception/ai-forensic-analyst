@@ -83,7 +83,7 @@ describe("Web Production Upgrades: K=3 Toggle, Specialist Breakdown, Grad-CAM Ca
     fireEvent.change(fileInput, {
       target: { files: [new File(["png"], "face.png", { type: "image/png" })] },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Submit for Forensic Investigation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze Image/i }));
 
     await waitFor(() => {
       expect(createBodies.length).toBe(1);
@@ -231,15 +231,15 @@ describe("Web Production Upgrades: K=3 Toggle, Specialist Breakdown, Grad-CAM Ca
       expect(screen.getByTestId("specialist-card-MODEL0003")).toBeInTheDocument();
       expect(screen.getByTestId("specialist-card-MODEL0004")).toBeInTheDocument();
     });
-    expect(screen.getByText(/Cross-Paradigm Disagreement/i)).toBeInTheDocument();
+    expect(screen.getByText("Models Disagreed")).toBeInTheDocument();
     r1.unmount();
 
     const r2 = renderApp("/cases/CASE000011/explanation");
     await waitFor(() => {
       expect(screen.getByTestId("gradcam-canvas-panel")).toBeInTheDocument();
     });
-    expect(screen.getByRole("button", { name: /K=2 Consensus/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /MODEL0004 \(ViT-B\/16\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Combined \(2 Models\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ViT-B\/16/i })).toBeInTheDocument();
     r2.unmount();
   });
 
@@ -274,7 +274,8 @@ describe("Web Production Upgrades: K=3 Toggle, Specialist Breakdown, Grad-CAM Ca
     await waitFor(() => {
       expect(screen.getByText("CASE000099")).toBeInTheDocument();
     });
-    expect(screen.getByText("K3")).toBeInTheDocument();
+    expect(screen.getByText("Multi-Model (3 AI)")).toBeInTheDocument();
+    expect(screen.getByText("ResNet-50, EfficientNet-B4, ViT-B/16")).toBeInTheDocument();
   });
 
   it("defaults to light theme and toggles smoothly between light and dark themes via Navbar", () => {

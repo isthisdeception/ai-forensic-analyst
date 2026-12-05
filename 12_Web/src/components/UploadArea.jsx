@@ -38,10 +38,10 @@ export function UploadArea({
     >
       <label htmlFor={inputId} className="cursor-pointer block">
         <span className="block text-sm font-semibold text-slate-100">
-          Select or drop an image file for forensic investigation
+          Select or drop a portrait photo to check authenticity
         </span>
         <span className="mt-1 block text-xs text-slate-400">
-          Accepted formats: {acceptedFormats.join(", ").toUpperCase()} • Max size: {formatByteSize(maxBytes)} (MOD001)
+          Supported formats: {acceptedFormats.join(", ").toUpperCase()} • Max file size: {formatByteSize(maxBytes)}
         </span>
         <input
           id={inputId}

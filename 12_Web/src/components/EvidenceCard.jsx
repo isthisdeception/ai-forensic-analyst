@@ -1,61 +1,56 @@
 import React from "react";
-import { formatConfidence } from "../utils/formatters.js";
+import {
+  formatConfidencePercent,
+  humanizeEvidenceType,
+  humanizeQuality,
+} from "../utils/humanize.js";
 import { StatusBadge } from "./StatusBadge.jsx";
 
 export function EvidenceCard({ item, onSelectDependency }) {
   if (!item) return null;
   const headingId = `ev-card-${item.evidence_id}`;
-  const deps = Array.isArray(item.dependencies) ? item.dependencies : [];
-  const confDisplay = formatConfidence(item.confidence);
+  const friendly = humanizeEvidenceType(item.evidence_type, item);
+  const hasConfidence =
+    item.confidence !== null &&
+    item.confidence !== undefined &&
+    item.confidence !== "" &&
+    Number.isFinite(Number(item.confidence));
+  const cleanDescription = (item.description || "")
+    .replace(/\s*\|\s*validation:\s*no_reliability_concern/i, "")
+    .trim();
 
   return (
     <article
       aria-labelledby={headingId}
       className="rounded-lg border border-slate-800 bg-slate-900/70 p-4 text-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-        <div className="flex items-center gap-2">
-          <h3 id={headingId} className="font-mono text-sm font-bold text-sky-400">
-            {item.evidence_id}
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 id={headingId} className="text-sm font-bold text-slate-100">
+            {friendly.title}
           </h3>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-            {item.evidence_type}
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">{item.source_module}</span>
+          <p className="mt-0.5 text-[11px] text-slate-400">{friendly.summary}</p>
         </div>
         <div className="flex items-center gap-1.5">
-          <StatusBadge label={`quality: ${item.quality}`} tone={item.quality} />
-          <StatusBadge label={item.status} tone={item.status === "validated" ? "completed" : "info"} />
+          <StatusBadge label={humanizeQuality(item.quality)} tone={item.quality} />
         </div>
       </div>
 
-      <p className="mt-2 text-slate-200">{item.description}</p>
+      <p className="mt-2.5 text-slate-200">{cleanDescription || friendly.summary}</p>
 
-      <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-slate-400">
-        <div>
-          <dt className="font-semibold text-slate-300">Collector Confidence</dt>
-          <dd className="font-mono">{confDisplay}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-slate-300">Dependencies</dt>
-          <dd className="flex flex-wrap gap-1">
-            {deps.length === 0 ? (
-              <span>none</span>
-            ) : (
-              deps.map((depId) => (
-                <button
-                  key={depId}
-                  type="button"
-                  onClick={() => onSelectDependency && onSelectDependency(depId)}
-                  className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-sky-300 hover:border-sky-500"
-                >
-                  {depId}
-                </button>
-              ))
-            )}
-          </dd>
-        </div>
-      </dl>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-2 text-[11px] text-slate-400">
+        <span>
+          Signal Confidence:{" "}
+          <strong className="font-semibold text-slate-200">
+            {hasConfidence ? formatConfidencePercent(item.confidence) : "N/A (non-scoring check)"}
+          </strong>
+        </span>
+        {onSelectDependency && Array.isArray(item.dependencies) && item.dependencies.length > 0 ? (
+          <span className="text-slate-400">
+            Based on {item.dependencies.length} prior check{item.dependencies.length > 1 ? "s" : ""}
+          </span>
+        ) : null}
+      </div>
     </article>
   );
 }

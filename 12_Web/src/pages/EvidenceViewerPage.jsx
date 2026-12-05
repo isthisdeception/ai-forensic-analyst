@@ -11,10 +11,20 @@ import {
   Modal,
   StatusBadge,
   Table,
+  TechnicalDetailsDrawer,
 } from "../components/index.js";
 import { useInvestigation } from "../hooks/useInvestigation.js";
 import { InvestigationLayout } from "../layouts/InvestigationLayout.jsx";
 import { formatConfidence } from "../utils/formatters.js";
+import { humanizeEvidenceType, humanizeQuality } from "../utils/humanize.js";
+
+const QUALITY_FILTERS = [
+  { key: "all", label: "All Checks" },
+  { key: "high", label: "High" },
+  { key: "medium", label: "Moderate" },
+  { key: "low", label: "Low" },
+  { key: "unusable", label: "Not Usable" },
+];
 
 export function EvidenceViewerPage() {
   const { caseId } = useParams();
@@ -64,8 +74,8 @@ export function EvidenceViewerPage() {
       activeTab="evidence"
     >
       <Card
-        title={`Evidence Registry & Reliability Viewer (MOD005 & MOD006)`}
-        subtitle="Every collector output receives an immutable EVxxxxxx ID; MOD006 appends a non-uniform reliability row"
+        title="Forensic Checks & Signals"
+        subtitle="Each independent visual check and AI score is inspected for reliability before contributing to the final verdict"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -73,61 +83,69 @@ export function EvidenceViewerPage() {
               size="sm"
               onClick={() => setValidatedOnly((prev) => !prev)}
             >
-              {validatedOnly ? "Showing Validated (MOD006)" : "Showing All Rows (MOD005+MOD006)"}
+              {validatedOnly ? "Verified Checks Only" : "Showing All Raw Records"}
             </Button>
           </div>
         }
       >
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-400">Filter by reliability quality:</span>
-          {["all", "high", "medium", "low", "unusable"].map((q) => (
+          <span className="text-slate-400">Filter by reliability:</span>
+          {QUALITY_FILTERS.map((q) => (
             <button
-              key={q}
+              key={q.key}
               type="button"
-              onClick={() => setQualityFilter(q)}
-              className={`rounded px-2.5 py-1 font-mono text-xs ${
-                qualityFilter === q
+              data-testid={`quality-filter-${q.key}`}
+              onClick={() => setQualityFilter(q.key)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                qualityFilter === q.key
                   ? "bg-sky-600 text-white"
                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
               }`}
             >
-              {q}
+              {q.label}
             </button>
           ))}
         </div>
       </Card>
 
-      {loading ? <LoadingSpinner label="Loading evidence registry rows…" /> : null}
+      {loading ? <LoadingSpinner label="Loading forensic check details…" /> : null}
       {error ? <ErrorState error={error} /> : null}
 
       {!loading && filtered.length === 0 ? (
         <EmptyState
-          title="No matching evidence items"
-          description="Adjust the reliability filter or toggle between validated and all registry rows."
+          title="No matching forensic checks"
+          description="Try selecting a different reliability filter above."
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filtered.map((item) => (
-              <div key={item.evidence_id} className="space-y-2">
-                <EvidenceCard
-                  item={item}
-                  onSelectDependency={handleSelectDependency}
-                />
-                <div className="flex justify-end">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setSelectedItem(item)}
-                  >
-                    Inspect Full Payload ({item.evidence_id})
-                  </Button>
+            {filtered.map((item) => {
+              const friendly = humanizeEvidenceType(item.evidence_type, item);
+              return (
+                <div key={item.evidence_id} className="space-y-2">
+                  <EvidenceCard
+                    item={item}
+                    onSelectDependency={handleSelectDependency}
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSelectedItem(item)}
+                    >
+                      Inspect Raw Data ({friendly.title})
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <Card title="Tabular Evidence Summary">
+          <TechnicalDetailsDrawer
+            title="Audit Registry Table (EV IDs & Module Trail)"
+            subtitle="Complete MOD005/MOD006 evidence registry rows with exact numeric confidences"
+            testId="evidence-technical-table"
+          >
             <Table
               caption="Evidence Registry Rows"
               columns={[
@@ -137,7 +155,9 @@ export function EvidenceViewerPage() {
                 {
                   key: "quality",
                   header: "Quality (MOD006)",
-                  render: (row) => <StatusBadge label={row.quality} tone={row.quality} />,
+                  render: (row) => (
+                    <StatusBadge label={humanizeQuality(row.quality)} tone={row.quality} />
+                  ),
                 },
                 {
                   key: "confidence",
@@ -150,7 +170,7 @@ export function EvidenceViewerPage() {
               ]}
               rows={filtered.map((it) => ({ ...it, id: it.evidence_id }))}
             />
-          </Card>
+          </TechnicalDetailsDrawer>
         </>
       )}
 
@@ -158,8 +178,8 @@ export function EvidenceViewerPage() {
         isOpen={Boolean(selectedItem)}
         title={
           selectedItem
-            ? `Evidence Item ${selectedItem.evidence_id} (${selectedItem.evidence_type})`
-            : "Evidence Payload"
+            ? `${humanizeEvidenceType(selectedItem.evidence_type, selectedItem).title} — ${selectedItem.evidence_id}`
+            : "Raw Check Data"
         }
         onClose={() => setSelectedItem(null)}
       >

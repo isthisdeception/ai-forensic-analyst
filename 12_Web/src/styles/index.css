@@ -120,7 +120,8 @@ html[data-theme="light"] body,
 
 /* Interactive Hover Overrides in Light Mode */
 [data-theme="light"] .hover\:bg-slate-900:hover,
-[data-theme="light"] .hover\:bg-slate-800:hover {
+[data-theme="light"] .hover\:bg-slate-800:hover,
+[data-theme="light"] .hover\:bg-slate-800\/40:hover {
   background-color: #e2e8f0 !important;
 }
 
@@ -170,6 +171,7 @@ html[data-theme="light"] body,
   border-color: #6ee7b7 !important;
 }
 
+[data-theme="light"] .text-emerald-400,
 [data-theme="light"] .text-emerald-300,
 [data-theme="light"] .text-emerald-300\/80,
 [data-theme="light"] .text-emerald-200 {
@@ -209,8 +211,10 @@ html[data-theme="light"] body,
   border-color: #fda4af !important;
 }
 
+[data-theme="light"] .text-rose-400,
 [data-theme="light"] .text-rose-300,
 [data-theme="light"] .text-rose-200,
+[data-theme="light"] .text-rose-200\/80,
 [data-theme="light"] .text-rose-100 {
   color: #be123c !important;
 }

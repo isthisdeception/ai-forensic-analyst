@@ -10,6 +10,11 @@ import {
   StatusBadge,
   Table,
 } from "../components/index.js";
+import {
+  humanizeDecision,
+  humanizeMode,
+  humanizeModelList,
+} from "../utils/humanize.js";
 
 const SESSION_CASES_KEY = "forensic_session_case_ids";
 
@@ -113,16 +118,18 @@ export function InvestigationDashboardPage() {
   return (
     <div className="space-y-6">
       <Card
-        title="Investigation Dashboard"
-        subtitle="Persisted forensic case ledger (`MOD015`) — inspect live cases, allocate a new case, or query by Case ID"
+        title="Analysis History"
+        subtitle="Review past image checks, open heatmaps or reports, or look up a saved analysis by Case ID"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={loadKnownCases} disabled={loading}>
               Refresh
             </Button>
-            <Button variant="primary" loading={creating} onClick={handleCreateNewCase}>
-              + Allocate New Case
-            </Button>
+            <Link to="/investigate/upload">
+              <Button variant="primary" size="sm">
+                + Check New Image
+              </Button>
+            </Link>
           </div>
         }
       >
@@ -133,7 +140,7 @@ export function InvestigationDashboardPage() {
           <input
             id="case-lookup-input"
             type="text"
-            placeholder="Lookup Case ID (e.g. CASE000001)"
+            placeholder="Find by Case ID (e.g. CASE000001)"
             value={lookupId}
             onChange={(e) => setLookupId(e.target.value)}
             className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-100"
@@ -141,22 +148,27 @@ export function InvestigationDashboardPage() {
           <Button type="submit" variant="secondary" size="sm">
             Lookup Case
           </Button>
-          <Link to="/investigate/upload" className="ml-auto">
-            <Button variant="outline" size="sm">
-              Quick Upload Flow →
-            </Button>
-          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={creating}
+            onClick={handleCreateNewCase}
+            className="ml-auto"
+          >
+            Create Empty Case →
+          </Button>
         </form>
       </Card>
 
       {error ? <ErrorState error={error} onRetry={() => setError(null)} /> : null}
-      {loading ? <LoadingSpinner label="Querying backend case ledger…" /> : null}
+      {loading ? <LoadingSpinner label="Loading recent analyses…" /> : null}
 
-      <Card title={`Forensic Cases (${cases.length})`}>
+      <Card title={`Saved Analyses (${cases.length})`}>
         {cases.length === 0 ? (
           <EmptyState
-            title="No forensic cases loaded yet"
-            description="Start a new investigation or enter an existing CASExxxxxx ID above to query GET /cases/{id}."
+            title="No analyses recorded yet"
+            description="Upload a portrait photo to run your first authenticity check, or enter a Case ID above."
             action={
               <Link to="/investigate/upload">
                 <Button variant="primary" size="sm">
@@ -167,7 +179,7 @@ export function InvestigationDashboardPage() {
           />
         ) : (
           <Table
-            caption="Forensic cases"
+            caption="Saved forensic analyses"
             columns={[
               {
                 key: "case_id",
@@ -186,7 +198,7 @@ export function InvestigationDashboardPage() {
                 header: "Mode",
                 render: (row) => (
                   <StatusBadge
-                    label={(row.analysis_mode || "k1").toUpperCase()}
+                    label={humanizeMode(row.analysis_mode || "k1")}
                     tone={row.analysis_mode === "k3" ? "completed" : "info"}
                   />
                 ),
@@ -198,41 +210,38 @@ export function InvestigationDashboardPage() {
               },
               {
                 key: "decision",
-                header: "Decision",
-                render: (row) =>
-                  row.decision ? (
-                    <StatusBadge label={row.decision} tone={row.decision} />
-                  ) : (
-                    <span className="text-slate-500">—</span>
-                  ),
+                header: "Verdict",
+                render: (row) => {
+                  if (!row.decision) return <span className="text-slate-500">—</span>;
+                  const info = humanizeDecision(row.decision);
+                  return <StatusBadge label={info.badge} tone={info.tone} />;
+                },
               },
               {
                 key: "model_id",
-                header: "Specialists",
+                header: "AI Models",
                 render: (row) => (
-                  <span className="font-mono text-[11px] text-slate-300">
-                    {Array.isArray(row.specialist_models) && row.specialist_models.length > 1
-                      ? row.specialist_models.join(", ")
-                      : row.model_id || "—"}
+                  <span className="text-xs text-slate-300">
+                    {humanizeModelList(row.specialist_models, row.model_id)}
                   </span>
                 ),
               },
               {
                 key: "actions",
-                header: "Actions",
+                header: "Open",
                 render: (row) => (
                   <div className="flex flex-wrap gap-2">
                     <Link
                       to={`/cases/${row.case_id}/result`}
                       className="text-sky-400 hover:underline"
                     >
-                      Result
+                      Verdict
                     </Link>
                     <Link
                       to={`/cases/${row.case_id}/explanation`}
                       className="text-slate-300 hover:underline"
                     >
-                      Grad-CAM
+                      Heatmap
                     </Link>
                     <Link
                       to={`/cases/${row.case_id}/report`}

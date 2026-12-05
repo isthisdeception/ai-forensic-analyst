@@ -16,7 +16,7 @@ export function ProgressIndicator({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Investigation Stage (MOD014):
+            Analysis Progress:
           </span>
           <StatusBadge label={stage} tone={status === "failed" ? "failed" : stage} size="md" />
         </div>

@@ -21,6 +21,7 @@ export { Sidebar } from "./Sidebar.jsx";
 export { SpecialistBreakdown } from "./SpecialistBreakdown.jsx";
 export { StatusBadge } from "./StatusBadge.jsx";
 export { Table } from "./Table.jsx";
+export { TechnicalDetailsDrawer } from "./TechnicalDetailsDrawer.jsx";
 export { Timeline } from "./Timeline.jsx";
 export { Toast } from "./Toast.jsx";
 export { UploadArea } from "./UploadArea.jsx";

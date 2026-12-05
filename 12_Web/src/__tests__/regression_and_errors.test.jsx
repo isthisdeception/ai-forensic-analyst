@@ -57,11 +57,13 @@ describe("STEP-067 Frontend Regression & Failure-Case Suite", () => {
     fireEvent.change(fileInput, {
       target: { files: [new File(["BM"], "bad.bmp", { type: "image/bmp" })] },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Submit for Forensic Investigation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze Image/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/extension bmp is not in jpg, jpeg, png, webp/i)).toBeInTheDocument();
+      expect(screen.getByText(/Unsupported File Type/i)).toBeInTheDocument();
     });
+    expect(screen.getByText(/extension bmp is not in jpg, jpeg, png, webp/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Technical Details/i }));
     expect(screen.getByText("unsupported_format")).toBeInTheDocument();
     expect(screen.queryByText(/View Result Summary/i)).not.toBeInTheDocument();
   });
@@ -105,8 +107,10 @@ describe("STEP-067 Frontend Regression & Failure-Case Suite", () => {
 
     renderApp("/cases/CASE000002/progress");
     await waitFor(() => {
-      expect(screen.getByText(/face_count=0/i)).toBeInTheDocument();
+      expect(screen.getByText(/No Clear Face Detected/i)).toBeInTheDocument();
     });
+    expect(screen.getByText(/face_count=0/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Technical Details/i }));
     expect(screen.getByText("no_face")).toBeInTheDocument();
     expect(screen.queryByText(/View Result Summary/i)).not.toBeInTheDocument();
   });
@@ -174,10 +178,10 @@ describe("STEP-067 Frontend Regression & Failure-Case Suite", () => {
 
     renderApp("/cases/CASE000003/result");
     await waitFor(() => {
-      expect(screen.getAllByText(/Unknown/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Unable to Verify/i).length).toBeGreaterThan(0);
     });
-    expect(screen.getByTestId("gauge-val-prediction_confidence")).toHaveTextContent("Empty (not estimated)");
-    expect(screen.getByTestId("gauge-val-decision_confidence")).toHaveTextContent("Empty (not estimated)");
+    expect(screen.getByTestId("gauge-val-prediction_confidence")).toHaveTextContent("Not estimated");
+    expect(screen.getByTestId("gauge-val-decision_confidence")).toHaveTextContent("Not estimated");
   });
 
   it("filters EvidenceViewerPage rows by MOD006 reliability quality and handles Dashboard 404 lookup", async () => {
@@ -236,12 +240,12 @@ describe("STEP-067 Frontend Regression & Failure-Case Suite", () => {
 
     const evRender = renderApp("/cases/CASE000004/evidence");
     await waitFor(() => {
-      expect(screen.getAllByText("EV000010").length).toBeGreaterThan(0);
-      expect(screen.getAllByText("EV000011").length).toBeGreaterThan(0);
+      expect(screen.getByText("Face Detection Check")).toBeInTheDocument();
+      expect(screen.getByText("File & Camera Metadata")).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByRole("button", { name: "unusable" }));
-    expect(screen.queryAllByText("EV000010")).toHaveLength(0);
-    expect(screen.getAllByText("EV000011").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId("quality-filter-unusable"));
+    expect(screen.queryByText("Face Detection Check")).not.toBeInTheDocument();
+    expect(screen.getByText("File & Camera Metadata")).toBeInTheDocument();
     evRender.unmount();
 
     renderApp("/investigate");
