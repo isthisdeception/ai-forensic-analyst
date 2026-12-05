@@ -1,56 +1,116 @@
-# Python caches
+# ==============================================================================
+# Python & Virtual Environments
+# ==============================================================================
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
 .venv-*/
+venv/
 env/
 *.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage/
 
-# Node modules
+# ==============================================================================
+# Node / Frontend Build Artifacts
+# ==============================================================================
 node_modules/
 dist/
 .vite/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# FastAI / Training outputs (tracked explicitly via LFS if necessary)
+# ==============================================================================
+# Trained Weights, Checkpoints & Large Binaries (hosted externally)
+# ==============================================================================
 models/
 *.pth
+*.pt
 *.pkl
+*.onnx
+*.ckpt
+*.h5
+*.safetensors
+*.zip
+*.tar.gz
 
-# Notebook checkpoints
-.ipynb_checkpoints/
-
-# Caches
-.cache/
-.pytest_cache/
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Secrets
+# ==============================================================================
+# Secrets, Keys & Environment Files
+# ==============================================================================
 .env
-.env.production
-14_Deployment/.env.production
+.env.*
+!.env.example
+!12_Web/.env.example
+!13_Backend/.env.example
+!14_Deployment/.env.production.example
 *.key
 *.pem
+*.crt
 credentials*.json
+kaggle.json
 
-# Media
-13_Backend/media/
+# ==============================================================================
+# Runtime Media, Databases, Cases & App Logs
+# ==============================================================================
+13_Backend/media/*
+!13_Backend/media/.gitkeep
+13_Backend/db.sqlite3
+13_Backend/logs/
+11_AI_Forensic_System/cases/*
+!11_AI_Forensic_System/cases/.gitkeep
+11_AI_Forensic_System/logs/*
+!11_AI_Forensic_System/logs/.gitkeep
 uploads/
 
-# Raw / Processed data
+# ==============================================================================
+# Raw / Processed Datasets & Local Staging
+# ==============================================================================
 03_Datasets/raw/*
 03_Datasets/processed/*
 !03_Datasets/raw/.gitkeep
 !03_Datasets/processed/.gitkeep
-
-# Literature PDFs (Keep Local)
 02_Literature/papers/*.pdf
-
-# Local dataset staging (never commit images / archives)
 _staging/
 _staging_dataset_validation/
 _processed_dataset/
+_thesis_format/
 exp007_exp008_res/
 
+# ==============================================================================
+# Unpublished Manuscripts & Internal Workspace Artifacts (kept local only)
+# ==============================================================================
+15_Writing/
+01_Project_Management/
+18_Templates/
+19_Prompts/
+20_Archive/
+MASTER_RESEARCH_OPERATING_SYSTEM.md
+PROJECT_EXECUTION_BLUEPRINT.md
+.gemini_scratch/
+
+# ==============================================================================
+# LaTeX, Notebooks, IDE & OS Clutter
+# ==============================================================================
+.ipynb_checkpoints/
+.cache/
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+.DS_Store
+Thumbs.db

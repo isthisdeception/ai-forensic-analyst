@@ -3,18 +3,4 @@
 **Purpose:** Checkpoint policy and the pointer/manifest layer for recoverable training state.
 
 ## Contents
-Checkpoint policy, per-experiment checkpoint manifests, FastAI export pointers.
-
-## Workflow
-Checkpoint agent writes, Experiments consume. Do not overwrite checkpoints.
-
-## Owner
-Checkpoint Agent
-
-## Related Folders
-06_Experiments
-
-## Expected Outputs
-checkpoint_policy.md, EXPxxxx_checkpoints.md
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md`. Please refer to the handbook for full policy details.*
+Checkpoint retention policy (`checkpoint_policy.md`), per-experiment SHA-256 manifests (`EXPxxxx_checkpoints.md`), and external export pointers. Binary weights are never stored in Git.

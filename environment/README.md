@@ -20,13 +20,8 @@
 ## Smoke (Kaggle GPU)
 See the Python block in `versions.lock.md`. Requires a T4 (not P100).
 
-## Owner
-DevOps Agent
-
-## Related Folders
-`05_Models`, `06_Experiments`
-
-## Expected Outputs
-`requirements.txt`, `environment.yml`, `kaggle-requirements.txt`, `versions.lock.md`
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md`. Please refer to the handbook for full policy details.*
+## Key Files
+- `requirements.txt` — pinned Python dependencies
+- `environment.yml` — Conda environment specification
+- `kaggle-requirements.txt` — delta packages for Kaggle GPU sessions
+- `versions.lock.md` — recorded framework, Python, and CUDA lock versions

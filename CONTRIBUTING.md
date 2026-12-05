@@ -1,33 +1,35 @@
-# Contributing Guidelines
+# Contributing
 
-This repository follows a rigorous, multi-agent AI framework directed by a human researcher. Contributions must adhere strictly to the rules laid out in the `MASTER_RESEARCH_OPERATING_SYSTEM.md`.
+Thank you for your interest in contributing to **AI Forensic Analyst**.
 
-## Workflow
-Development strictly follows:
-`Planning (Cursor) → Approved Plan → Implementation (Antigravity) → Testing → Documentation → Commit → Push`
+## Development Workflow
 
-## The Human-in-the-Loop Rule
-The AI **never** makes irreversible scientific decisions. Any action affecting dataset integrity, model selection, final metric choice, evaluation thresholds, interpretation of results, or architectural design must be presented to the human for approval. The human assumes full responsibility for the scientific output.
+1. Create a topic branch from `main` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, or `chore/<topic>`).
+2. Keep changes scoped and add unit or integration tests covering new behavior.
+3. Run the verification suite before opening a pull request:
+   ```bash
+   # Core forensic pipeline & Django backend
+   python -m pytest 11_AI_Forensic_System/tests 13_Backend/tests
 
-## Branch Strategy
-- `main`: Protected, releasable branch.
-- `develop`: Integration branch.
-- `feature/*`: For feature implementation.
-- `experiment/*`: For new models or pipelines.
+   # React frontend tests & production build
+   cd 12_Web && npm test && npm run build
+   ```
+4. Open a pull request against `main` describing the motivation, changes, and verification steps.
 
-## Commit Policy
-Use conventional-style prefixes:
-- `feat:` (New feature)
-- `fix:` (Bug fix)
-- `docs:` (Documentation changes)
-- `refactor:` (Code refactoring)
-- `research:` (Literature review/Gap analysis)
-- `experiment:` (Training models)
-- `dataset:` (Data pipelines)
-- `evaluation:` (Metrics/Reports)
-- `writing:` (Thesis/Journal)
-- `deployment:` (Docker/Config)
-- `config:` (YAML/Settings)
-- `chore:` (Maintenance)
+## Commit Conventions
 
-**Never** commit secrets, virtual environments, caches, raw datasets, or large binary files directly to standard Git tracking.
+Use conventional commit prefixes:
+
+- `feat:` new capability or API endpoint
+- `fix:` bug fix or regression fix
+- `docs:` documentation updates
+- `refactor:` code restructuring without behavior change
+- `test:` test additions or fixes
+- `deployment:` Docker, Nginx, or infrastructure configuration
+- `chore:` maintenance, dependencies, or tooling
+
+## Repository Hygiene
+
+- Never commit secrets, `.env` files, SSH keys, raw datasets, or model binaries (`.pkl`, `.pth`, `.onnx`).
+- Keep model weights in external artifact storage and reference them via SHA-256 checksums in `14_Deployment/scripts/download_models.py`.
+- Any change to calibrated thresholds, fusion rules, or model registries must preserve reproducibility and pass existing regression tests.

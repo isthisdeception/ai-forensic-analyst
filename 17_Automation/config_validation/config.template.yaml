@@ -1,38 +1,11 @@
-# ==============================================================================
-# TEMPLATE NAME: Template 8 — Configuration
-# PURPOSE: Single source of truth for experiment parameters.
-# WHEN USED: Before running an experiment (Phase M4).
-# OWNER: Configuration Agent
-# INPUTS: Hyperparameters, baseline plan, FastAI dataset-prep defaults
-# OUTPUTS: config.yaml
-# REQUIRED SECTIONS: Experiment ID, Dataset Version, Split Version, Model Version,
-#   FastAI Settings, Image Size, Batch Size, Epochs, Optimizer, Learning Rate,
-#   Loss Function, Metrics, Random Seed, Augmentations, Hardware, Git Commit,
-#   Timestamp, Research Question, Purpose, Expected Outcome
-# OPTIONAL SECTIONS: notes
-# VALIDATION RULES: YAML must parse cleanly and pass
-#   `python -m config_validation <path>` (run from 17_Automation/).
-#   The template itself passes with `--template` (placeholders allowed).
-# NAMING CONVENTION: config.yaml
-# FOLDER LOCATION: 06_Experiments/EXPxxxx
-# DEFINITION OF DONE: Config validated before training, saved, and never edited
-#   post-training.
-# COMMON MISTAKES: Hardcoding parameters in notebooks instead of config;
-#   leaving git_commit / timestamp empty; changing a fairness invariant without
-#   changing study_track.
-# RELATED TEMPLATES: Template 7
-# REFERENCES: 05_Models/FASTAI_TRAINING_STANDARD.md, 05_Models/baseline_plan.md,
-#   05_Models/config/fastai_dataset.yaml
-# ==============================================================================
-# Defaults below are the primary architecture track (EXP0001 baseline).
-# Fill every `EXPxxxx` placeholder and the runtime fields before training.
+# Reference training experiment configuration template.
+# Validate with: python -m config_validation <path> (from 17_Automation/).
+# This template passes validation with `--template` (placeholders allowed).
 
 schema_version: 1
 
-# --- Experiment ID ------------------------------------------------------------
 experiment_id: EXPxxxx
 
-# --- Research Question / Purpose / Expected Outcome ---------------------------
 research_question: >-
   How can we improve the cross-generator generalization of image-based AI face
   detection models to maintain high accuracy on unseen generative architectures?
@@ -45,7 +18,6 @@ expected_outcome: >-
 # primary_architecture | generator_holdout | quick_convenience | external_eval | ablation
 study_track: primary_architecture
 
-# --- Dataset Version ----------------------------------------------------------
 dataset:
   dataset_id: DS0001
   version: v1.0
@@ -58,7 +30,6 @@ dataset:
   partition_column: partition
   vocab: [fake, real]
 
-# --- Split Version ------------------------------------------------------------
 split:
   split_id: SPLIT0001
   scheme: grouped_random
@@ -68,7 +39,6 @@ split:
   test_name: test
   leakage_required: PASS
 
-# --- Model Version ------------------------------------------------------------
 model:
   model_id: MODEL0001
   architecture: ResNet-50
@@ -77,7 +47,6 @@ model:
   pretrained: true
   pretrained_weights: ImageNet-1k
 
-# --- FastAI Settings ----------------------------------------------------------
 fastai:
   datablock:
     blocks: [ImageBlock, CategoryBlock]
@@ -124,12 +93,10 @@ fastai:
     export_pkl: true
     weights_pth: true
 
-# --- Image Size / Batch Size / Epochs -----------------------------------------
 image_size: 224
 batch_size: 64
 epochs: 10                    # unfrozen epochs after freeze_epochs
 
-# --- Optimizer / Learning Rate / Loss Function --------------------------------
 optimizer:
   name: Adam                  # FastAI Adam with decoupled weight decay
   weight_decay: 0.01
@@ -141,8 +108,6 @@ loss_function:
   name: CrossEntropyLossFlat
   label_smoothing: 0.0
 
-# --- Metrics ------------------------------------------------------------------
-# Canonical set from 05_Models/baseline_plan.md; every compared run reports all.
 metrics:
   primary: [roc_auc, pr_auc, f1, balanced_accuracy, mcc, precision, recall, specificity, fpr, fnr]
   secondary: [accuracy, ece, brier]
@@ -152,10 +117,8 @@ metrics:
   threshold_criterion: max_balanced_accuracy
   calibration_bins: 15        # equal-width bins for ECE
 
-# --- Random Seed --------------------------------------------------------------
 random_seed: 42
 
-# --- Augmentations ------------------------------------------------------------
 augmentations:
   aug_transforms:
     enabled: true
@@ -169,7 +132,6 @@ augmentations:
     min_scale: 1.0
     pad_mode: zeros
 
-# --- Hardware -----------------------------------------------------------------
 hardware:
   platform: kaggle
   accelerator: GPU
@@ -177,14 +139,12 @@ hardware:
   kaggle_image: v170
   environment_lock: environment/versions.lock.md
 
-# --- Output folders / checkpoint location -------------------------------------
 outputs:
   experiment_dir: 06_Experiments/EXPxxxx
   checkpoint_dir: 06_Experiments/EXPxxxx/notebook/checkpoints
   checkpoint_manifest: 07_Checkpoints/EXPxxxx_checkpoints.md
   artifact_dataset_slug: isthisdeception/thesis-experiment-artifacts
 
-# --- Git Commit / Timestamp (fill at session start, before training) ----------
 git_commit: null              # full or short SHA of the repo state used
 timestamp: null               # ISO-8601 with timezone, e.g. 2026-11-07T10:00:00+06:00
 

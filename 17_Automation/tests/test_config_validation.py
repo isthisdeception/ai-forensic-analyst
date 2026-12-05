@@ -17,7 +17,7 @@ from config_validation import (
 from config_validation.__main__ import main
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = REPO_ROOT / "18_Templates" / "config.yaml"
+TEMPLATE = REPO_ROOT / "17_Automation" / "config_validation" / "config.template.yaml"
 
 
 @pytest.fixture(scope="module")

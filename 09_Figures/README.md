@@ -3,19 +3,7 @@
 **Purpose:** Every figure used anywhere plus its specification and generation provenance.
 
 ## Contents
-Figure specs, generation scripts, assets (png/svg/pdf), captions.
-
-## Workflow
-Human / Figure agents write, Writing / Web consume.
-
-## Owner
-Figure specification agents / Human
-
-## Related Folders
-08_Evaluation, 15_Writing
-
-## Expected Outputs
-specs/FIGxxxx_spec.md, assets/FIGxxxx_v1.png
+Figure specifications (`specs/`), deterministic Matplotlib rendering scripts (`scripts/render_figures.py`), Draw.io architecture diagrams (`diagrams/`), and exported vector/raster assets (`assets/`).
 
 ## STEP-023 / Phase D7 figure specs (data only)
 | FIG ID | Topic | Data path |
@@ -79,6 +67,4 @@ specs/FIGxxxx_spec.md, assets/FIGxxxx_v1.png
 | FIG0029 | Three-tier full-stack web architecture (`12_Web` ↔ `13_Backend` ↔ Core) | `09_Figures/diagrams/FIG0029.drawio` |
 | FIG0030 | Reproducible FastAI training, SHA-256 checkpointing & Policy A.6 sync | `09_Figures/diagrams/FIG0030.drawio` |
 
-Specs live in `09_Figures/specs/`. Human rendering runbook: `09_Figures/FIGURE_RENDERING_RUNBOOK.md`. **Do not commit AI-rendered publication figures** ([A.9](../MASTER_RESEARCH_OPERATING_SYSTEM.md#a9-canonical-figure-policy)).
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md`. Please refer to the handbook for full policy details.*
+Specs live in `09_Figures/specs/`. Rendering instructions: `09_Figures/FIGURE_RENDERING_RUNBOOK.md`. All quantitative plots are rendered deterministically from verified CSV artifacts.

@@ -42,8 +42,5 @@ cd 04_Preprocessing
 python -m pytest tests/ -v
 ```
 
-## Owner
-Preprocessing Agent
-
 ## Related Folders
 `03_Datasets`, `17_Automation/dataset_eda`, `17_Automation/dataset_validation`
