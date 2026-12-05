@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-core:
+    name: Core Forensic Engine & Django API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            13_Backend/requirements.txt
+            14_Deployment/requirements-ml.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r 13_Backend/requirements.txt -r 14_Deployment/requirements-ml.txt pytest pyyaml
+
+      - name: Run 11_AI_Forensic_System test suite
+        working-directory: 11_AI_Forensic_System
+        run: python -m pytest -q
+
+      - name: Run Django system check and 13_Backend test suite
+        working-directory: 13_Backend
+        run: |
+          python manage.py check
+          python -m pytest -q
+
+      - name: Run 17_Automation config validation tests
+        working-directory: 17_Automation
+        run: python -m pytest tests/test_config_validation.py -q
+
+  frontend:
+    name: React Frontend Tests & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: 12_Web/package-lock.json
+
+      - name: Install npm dependencies
+        working-directory: 12_Web
+        run: npm ci
+
+      - name: Run Vitest suite
+        working-directory: 12_Web
+        run: npm test
+
+      - name: Build production Vite bundle
+        working-directory: 12_Web
+        run: npm run build
+
+  docker-config:
+    name: Docker Compose Configuration Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: |
+          docker compose \
+            -f 14_Deployment/docker-compose.yml \
+            --env-file 14_Deployment/.env.production.example \
+            config --quiet

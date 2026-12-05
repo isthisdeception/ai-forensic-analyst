@@ -1,0 +1,203 @@
+name: Deploy to AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_target:
+        description: "Containers to rebuild (auto detects changed paths)"
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - frontend
+          - backend
+          - both
+          - sync-only
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-ec2:
+    name: Deploy to Production EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+
+    steps:
+      - name: Verify deployment secrets
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "$EC2_HOST" ] || [ -z "$EC2_USER" ] || [ -z "$EC2_SSH_KEY" ]; then
+            echo "::error::Missing one or more required secrets (EC2_HOST, EC2_USER, EC2_SSH_KEY)."
+            exit 1
+          fi
+
+      - name: Configure SSH key
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2_deploy_key
+          chmod 600 ~/.ssh/ec2_deploy_key
+          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync repository and selectively rebuild containers on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          REBUILD_TARGET: ${{ inputs.rebuild_target || 'auto' }}
+        run: |
+          ssh -i ~/.ssh/ec2_deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+            "${EC2_USER}@${EC2_HOST}" "REBUILD_TARGET='${REBUILD_TARGET}' bash -s" <<'EOF'
+          set -euo pipefail
+
+          APP_DIR="/opt/ai-forensic-analyst"
+          COMPOSE_FILE="${APP_DIR}/14_Deployment/docker-compose.yml"
+          ENV_FILE="${APP_DIR}/14_Deployment/.env.production"
+          NGINX_CONF="${APP_DIR}/14_Deployment/nginx/default.conf"
+          NGINX_BAK="/tmp/nginx_default_tls.conf.bak"
+
+          OLD_SHA="$(git -C "${APP_DIR}" rev-parse HEAD)"
+          echo "Current EC2 commit: ${OLD_SHA}"
+
+          # Preserve live HTTPS TLS Nginx configuration if active on EC2
+          rm -f "${NGINX_BAK}"
+          if grep -q "ssl_certificate" "${NGINX_CONF}" 2>/dev/null; then
+            cp "${NGINX_CONF}" "${NGINX_BAK}"
+          fi
+
+          git -C "${APP_DIR}" fetch origin main
+          git -C "${APP_DIR}" reset --hard origin/main
+
+          if [ -f "${NGINX_BAK}" ]; then
+            cp "${NGINX_BAK}" "${NGINX_CONF}"
+            rm -f "${NGINX_BAK}"
+            echo "Preserved live HTTPS Nginx TLS configuration."
+          fi
+
+          NEW_SHA="$(git -C "${APP_DIR}" rev-parse HEAD)"
+          SHORT_SHA="$(git -C "${APP_DIR}" rev-parse --short HEAD)"
+          echo "Updated EC2 commit: ${NEW_SHA} (${SHORT_SHA})"
+
+          BUILD_FRONTEND=false
+          BUILD_BACKEND=false
+
+          case "${REBUILD_TARGET}" in
+            frontend)
+              BUILD_FRONTEND=true
+              ;;
+            backend)
+              BUILD_BACKEND=true
+              ;;
+            both)
+              BUILD_FRONTEND=true
+              BUILD_BACKEND=true
+              ;;
+            sync-only)
+              echo "Sync-only requested; skipping container rebuilds."
+              ;;
+            auto)
+              if [ "${OLD_SHA}" != "${NEW_SHA}" ]; then
+                CHANGED="$(git -C "${APP_DIR}" diff --name-only "${OLD_SHA}" "${NEW_SHA}")"
+                echo "Changed files:"
+                echo "${CHANGED}"
+
+                if echo "${CHANGED}" | grep -Eq '^(12_Web/|14_Deployment/Dockerfile\.frontend)'; then
+                  BUILD_FRONTEND=true
+                fi
+                if echo "${CHANGED}" | grep -Eq '^(11_AI_Forensic_System/|13_Backend/|05_Models/model_registry\.csv|06_Experiments/EXP000[178]/metrics/|08_Evaluation/EVAL0001/|14_Deployment/(Dockerfile\.backend|requirements-ml\.txt|gunicorn/|scripts/))'; then
+                  BUILD_BACKEND=true
+                fi
+                if echo "${CHANGED}" | grep -Eq '^14_Deployment/docker-compose\.yml$'; then
+                  BUILD_FRONTEND=true
+                  BUILD_BACKEND=true
+                fi
+              fi
+              ;;
+          esac
+
+          COMPOSE_CMD=(sudo GIT_COMMIT="${SHORT_SHA}" docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}")
+
+          if [ "${BUILD_BACKEND}" = true ] && [ "${BUILD_FRONTEND}" = true ]; then
+            echo "Rebuilding backend and frontend containers..."
+            "${COMPOSE_CMD[@]}" up -d --build
+          elif [ "${BUILD_BACKEND}" = true ]; then
+            echo "Rebuilding backend container..."
+            "${COMPOSE_CMD[@]}" up -d --no-deps --build backend
+          elif [ "${BUILD_FRONTEND}" = true ]; then
+            echo "Rebuilding frontend container..."
+            "${COMPOSE_CMD[@]}" up -d --no-deps --build frontend
+          else
+            echo "No runtime source changes detected; keeping running containers warm."
+          fi
+
+          # Wait for both containers to report healthy
+          for svc in ai-forensic-backend ai-forensic-frontend; do
+            echo "Waiting for ${svc} to become healthy..."
+            healthy=false
+            for _ in $(seq 1 30); do
+              status="$(sudo docker inspect --format='{{.State.Health.Status}}' "${svc}" 2>/dev/null || echo 'missing')"
+              if [ "${status}" = "healthy" ]; then
+                healthy=true
+                echo "${svc} is healthy."
+                break
+              fi
+              sleep 3
+            done
+            if [ "${healthy}" != true ]; then
+              echo "::error::${svc} failed to become healthy (last status: ${status})."
+              sudo docker logs --tail 60 "${svc}" || true
+              exit 1
+            fi
+          done
+
+          # Reclaim dangling layers so EBS storage stays clean
+          sudo docker image prune -f >/dev/null || true
+          "${COMPOSE_CMD[@]}" ps
+          EOF
+
+      - name: Post-deploy live HTTPS smoke test
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          base = "https://ai-forensic-analyst.site"
+
+          with urllib.request.urlopen(base + "/", timeout=20) as r:
+              assert r.status == 200, f"Homepage status: {r.status}"
+
+          with urllib.request.urlopen(base + "/api/v1/health", timeout=20) as r:
+              assert r.status == 200, f"Health status: {r.status}"
+              health = json.loads(r.read().decode())
+              assert health.get("status") == "ok", f"Unhealthy payload: {health}"
+
+          with urllib.request.urlopen(base + "/api/v1/version", timeout=20) as r:
+              assert r.status == 200, f"Version status: {r.status}"
+              version = json.loads(r.read().decode())
+              models = version.get("available_models", [])
+              present = [m["model_id"] for m in models if m.get("artifact_present")]
+              assert len(present) == 3, f"Expected 3 mounted models, got: {present}"
+              print(f"Live smoke test PASS — mode={version.get('default_analysis_mode')}, models={present}")
+          PY
+
+      - name: Remove temporary SSH key
+        if: always()
+        run: rm -f ~/.ssh/ec2_deploy_key

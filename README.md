@@ -1,6 +1,7 @@
 # AI Forensic Analyst
 
 [![Live Site](https://img.shields.io/badge/live-ai--forensic--analyst.site-0f172a?style=flat-square)](https://ai-forensic-analyst.site)
+[![CI](https://github.com/isthisdeception/ai-forensic-analyst/actions/workflows/ci.yml/badge.svg)](https://github.com/isthisdeception/ai-forensic-analyst/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-1e40af?style=flat-square)](./environment/versions.lock.md)
 [![Stack](https://img.shields.io/badge/stack-Django%205%20%7C%20React%2018%20%7C%20PyTorch-0f766e?style=flat-square)](./14_Deployment/docker-compose.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](./LICENSE)
@@ -160,6 +161,11 @@ cd 12_Web && npm test && npm run build
 # Consolidated cross-tier runner (unit, API, frontend, live integration, UAT)
 python 17_Automation/run_all_tests.py
 ```
+
+### CI/CD Pipeline (GitHub Actions → AWS EC2)
+
+- **Continuous Integration ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)):** Runs on every pull request and push to `main`, executing `11_AI_Forensic_System` pytest, Django checks and `13_Backend` pytest, `17_Automation` config validation, `12_Web` Vitest + Vite production build, and `docker compose config` validation.
+- **Continuous Deployment ([`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)):** Automatically triggers on `main` after `CI` succeeds (or via manual `workflow_dispatch`), connects to AWS EC2 using encrypted GitHub Secrets (`EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`), preserves live Let's Encrypt HTTPS configuration, selectively rebuilds only changed containers (`frontend` / `backend`), prunes dangling images, and verifies live HTTPS `/api/v1/health` and `/api/v1/version`.
 
 ---
 
