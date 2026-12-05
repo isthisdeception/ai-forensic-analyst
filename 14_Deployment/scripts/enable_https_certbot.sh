@@ -13,10 +13,12 @@ DEPLOY_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 cd "${DEPLOY_DIR}"
 
+PROJECT_SLUG="$(basename "${DEPLOY_DIR}" | tr '[:upper:]' '[:lower:]')"
+
 echo "=== [1/3] Requesting Let's Encrypt certificate for ${DOMAIN} ==="
 sudo docker run --rm \
-  -v "$(basename "${DEPLOY_DIR}")_certbot_www:/var/www/certbot" \
-  -v "$(basename "${DEPLOY_DIR}")_certbot_conf:/etc/letsencrypt" \
+  -v "${PROJECT_SLUG}_certbot_www:/var/www/certbot" \
+  -v "${PROJECT_SLUG}_certbot_conf:/etc/letsencrypt" \
   certbot/certbot certonly --webroot \
   --webroot-path /var/www/certbot \
   --email "${EMAIL}" --agree-tos --no-eff-email \
