@@ -286,9 +286,25 @@ def _compat_pickle_module():
 def _load_learner_cross_platform(export_path: Path, *, cpu: bool):
     """Load a FastAI export saved on Linux/Kaggle safely across Linux, Windows, and Python 3.11–3.13."""
 
-    from fastai.learner import load_learner
+    import torch
 
-    return load_learner(export_path, cpu=cpu, pickle_module=_compat_pickle_module())
+    map_loc = "cpu" if cpu else None
+    res = torch.load(
+        export_path,
+        map_location=map_loc,
+        weights_only=False,
+        pickle_module=_compat_pickle_module(),
+    )
+    if cpu:
+        if hasattr(res, "dls") and hasattr(res.dls, "cpu"):
+            res.dls.cpu()
+        if hasattr(res, "channels_last"):
+            res = res.to_contiguous(to_fp32=True)
+        elif hasattr(res, "mixed_precision"):
+            res = res.to_fp32()
+        elif hasattr(res, "non_native_mixed_precision"):
+            res = res.to_non_native_fp32()
+    return res
 
 
 def load_fastai_predictor(
