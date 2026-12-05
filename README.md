@@ -9,7 +9,7 @@ Evidence-driven digital forensics platform for evaluating whether human face med
 
 **Live deployment:** https://ai-forensic-analyst.site
 
-![AI Forensic Analyst Preview](./12_Web/public/og-preview.png)
+![AI Forensic Analyst](./12_Web/public/website-preview.png)
 
 ---
 
