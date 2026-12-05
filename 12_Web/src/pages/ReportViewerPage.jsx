@@ -16,7 +16,7 @@ export function ReportViewerPage() {
   const { caseId } = useParams();
   const { showToast } = useTheme();
   const { caseDetail, decision } = useInvestigation(caseId);
-  const [activeFormat, setActiveFormat] = useState("json");
+  const [activeFormat, setActiveFormat] = useState("markdown");
   const [reportJson, setReportJson] = useState(null);
   const [reportMarkdown, setReportMarkdown] = useState("");
   const [reportHtml, setReportHtml] = useState("");
@@ -70,15 +70,15 @@ export function ReportViewerPage() {
       activeTab="report"
     >
       <Card
-        title="Reproducible Forensic Case Report (MOD012 — Template 24)"
-        subtitle="Includes Case ID, input summary, evidence summary, model results, 4-way confidence, explanation, decision, limitations, recommendations, execution stats, and byte-identical version + Git commit stamps"
+        title="Full Analysis Report"
+        subtitle="Complete reproducible record including verdict, AI model scores, reliability profile, findings, and version provenance"
         actions={
           <Button variant="secondary" size="sm" onClick={handleCopy}>
-            Copy Active Format
+            Copy Report
           </Button>
         }
       >
-        {loading ? <LoadingSpinner label="Loading JSON, Markdown, and HTML reports…" /> : null}
+        {loading ? <LoadingSpinner label="Loading report formats…" /> : null}
         {error ? <ErrorState error={error} /> : null}
         {!loading && !error ? (
           <ReportViewer

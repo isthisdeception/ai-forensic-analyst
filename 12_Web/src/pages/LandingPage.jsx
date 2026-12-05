@@ -1,8 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { PROGRESS_STAGES } from "../api/index.js";
-import { Button, Card, MetricCard, StatusBadge, VersionBadge } from "../components/index.js";
+import {
+  Button,
+  Card,
+  MetricCard,
+  StatusBadge,
+  TechnicalDetailsDrawer,
+  VersionBadge,
+} from "../components/index.js";
 import { useSystem } from "../context/SystemContext.jsx";
+import { getModelMeta } from "../utils/humanize.js";
 
 const DEFAULT_ROSTER = [
   { model_id: "MODEL0001", architecture: "ResNet-50", experiment_id: "EXP0001", threshold: 0.395 },
@@ -11,7 +19,7 @@ const DEFAULT_ROSTER = [
 ];
 
 export function LandingPage() {
-  const { health, version, apiBaseUrl } = useSystem();
+  const { health, version } = useSystem();
   const roster =
     Array.isArray(version?.available_models) && version.available_models.length > 0
       ? version.available_models
@@ -23,52 +31,42 @@ export function LandingPage() {
       <section className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-slate-900/95 via-slate-950/95 to-sky-950/30 p-8 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge label="Module 14 — Evidence-Driven Forensic Investigation" tone="info" size="md" />
+            <StatusBadge label="AI Image Authenticity & Forensics" tone="info" size="md" />
             <StatusBadge
               label={
                 loadedCount > 0
-                  ? `${loadedCount}/${roster.length} Trained Weights Ready`
-                  : "K=3 Cross-Paradigm Governance"
+                  ? `${loadedCount} of ${roster.length} AI Models Active`
+                  : "Multi-Model Detection Platform"
               }
               tone={loadedCount > 0 ? "completed" : "info"}
               size="md"
             />
           </div>
-          {version ? (
-            <VersionBadge
-              systemVersion={version.system_version}
-              modelId={version.model_id}
-              gitCommit={version.git_commit}
-              datasetId={version.dataset_id}
-              experimentId={version.experiment_id}
-            />
-          ) : null}
         </div>
         <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-          AI Forensic Analyst — Evidence-Driven Investigation Platform
+          AI Forensic Analyst — Check If a Portrait Photo Is Real or AI-Generated
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300">
-          An auditable 18-module synthetic face forensics platform where deep-learning detectors
-          (ResNet-50, EfficientNet-B4, and ViT-B/16) act strictly as isolated specialist collectors—never
-          sole decision makers. Every investigation runs independent signal collectors, validates per-item
-          reliability, fuses cross-paradigm evidence, separates E4-calibrated four-dimensional confidence
-          from raw softmax probability, computes Policy A.9 numeric Grad-CAM attribution, and produces a
-          reproducible Template 24 case report.
+          Upload any single-face portrait to run independent visual forensic checks alongside trained
+          AI detectors (ResNet-50, EfficientNet-B4, and Vision Transformer ViT-B/16). Instead of
+          showing a blind percentage, the platform checks image quality, explains how reliable the
+          result is, highlights the face regions that influenced the AI via an interactive heatmap,
+          and transparently marks uncertain images as Inconclusive.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link to="/investigate/upload">
             <Button variant="primary" size="lg">
-              Start New Investigation
+              Check an Image
             </Button>
           </Link>
           <Link to="/investigate">
             <Button variant="secondary" size="lg">
-              Investigation Dashboard
+              View Analysis History
             </Button>
           </Link>
           <Link to="/system">
             <Button variant="outline" size="lg">
-              System & Version Provenance
+              System & Model Status
             </Button>
           </Link>
         </div>
@@ -76,63 +74,63 @@ export function LandingPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Backend API Status"
-          value={health?.status || "ready"}
-          detail={`Configured API: ${apiBaseUrl}`}
+          label="Service Status"
+          value={health?.status === "ok" || !health ? "Online" : "Degraded"}
+          detail="Ready to analyze uploaded photos"
         />
         <MetricCard
-          label="Specialist Backbones (MOD004)"
-          value={`K=${roster.length} Ensemble`}
+          label="AI Detection Models"
+          value={`${loadedCount > 0 ? loadedCount : roster.length} / ${roster.length}`}
           detail="ResNet-50 • EfficientNet-B4 • ViT-B/16"
         />
         <MetricCard
-          label="Fusion & Confidence"
-          value={version?.fusion_strategy_id || "rule_based"}
-          detail={`Formula: ${version?.confidence_formula_id || "e4_calibrated_v1"}`}
+          label="Verification Style"
+          value="Evidence-Based"
+          detail="Forensic checks + calibrated reliability"
         />
         <MetricCard
-          label="Decision Vocabulary (MOD008)"
-          value="4-Way"
-          detail="Real • Fake • Inconclusive • Unknown"
+          label="Possible Verdicts"
+          value="4 Clear Outcomes"
+          detail="Real • AI-Generated • Inconclusive • Unable to Verify"
         />
       </div>
 
       <Card
-        title="Cross-Paradigm Specialist Roster (K=3 Governance)"
-        subtitle="CNN + Vision Transformer specialists evaluated against frozen validation thresholds; cross-paradigm disagreement triggers governed Inconclusive abstention"
+        title="AI Detection Specialists"
+        subtitle="Three complementary neural architectures inspect facial textures, fine details, and global lighting consistency"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {roster.map((model) => (
-            <div
-              key={model.model_id}
-              className="rounded-lg border border-slate-800 bg-slate-950/70 p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-sky-400">{model.model_id}</span>
-                <StatusBadge
-                  label={
-                    model.cached_in_memory
-                      ? "Cached in RAM"
-                      : model.artifact_present
-                        ? "Weights Ready"
-                        : "Registry Ready"
-                  }
-                  tone={model.artifact_present ? "completed" : "info"}
-                />
+          {roster.map((model) => {
+            const meta = getModelMeta(model.model_id, model.architecture);
+            return (
+              <div
+                key={model.model_id}
+                className="rounded-lg border border-slate-800 bg-slate-950/70 p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-100">{meta.name}</span>
+                  <StatusBadge
+                    label={
+                      model.cached_in_memory
+                        ? "Active in Memory"
+                        : model.artifact_present
+                          ? "Ready"
+                          : "Pending Weights"
+                    }
+                    tone={model.artifact_present ? "completed" : "info"}
+                  />
+                </div>
+                <p className="mt-1 text-xs font-medium text-sky-400">{meta.role}</p>
+                <p className="mt-2 text-xs text-slate-400">{meta.description}</p>
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-slate-100">{model.architecture}</p>
-              <p className="mt-1 font-mono text-[11px] text-slate-400">
-                {model.experiment_id} • τ ={" "}
-                {typeof model.threshold === "number" ? model.threshold.toFixed(3) : "—"}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
 
       <Card
-        title="9-Stage Forensic Investigation Pipeline (MOD014)"
-        subtitle="Every upload progresses through nine auditable stages rather than emitting a bare percentage verdict"
+        title="How Every Image Is Checked (9 Steps)"
+        subtitle="Each photo goes through nine transparent checks from upload to final report"
       >
         <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {PROGRESS_STAGES.map((stage, idx) => (
@@ -148,6 +146,39 @@ export function LandingPage() {
           ))}
         </ol>
       </Card>
+
+      <TechnicalDetailsDrawer
+        title="Technical & Research Provenance"
+        subtitle="Model IDs, experiment identifiers, calibration thresholds, and Git version stamp"
+      >
+        <div className="space-y-3">
+          {version ? (
+            <VersionBadge
+              systemVersion={version.system_version}
+              modelId={version.model_id}
+              gitCommit={version.git_commit}
+              datasetId={version.dataset_id}
+              experimentId={version.experiment_id}
+            />
+          ) : null}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {roster.map((m) => (
+              <div
+                key={m.model_id}
+                className="rounded border border-slate-800 bg-slate-950/60 p-2.5 font-mono text-[11px] text-slate-300"
+              >
+                <div>
+                  {m.model_id} — {m.architecture}
+                </div>
+                <div className="text-slate-400">
+                  {m.experiment_id} • τ ={" "}
+                  {typeof m.threshold === "number" ? m.threshold.toFixed(3) : "—"}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </TechnicalDetailsDrawer>
     </div>
   );
 }

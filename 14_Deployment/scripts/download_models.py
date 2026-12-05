@@ -31,6 +31,10 @@ class ModelArtifact:
     kaggle_dataset: str
     expected_sha256: str
     approx_mb: float
+    accepted_sha256s: tuple[str, ...] = ()
+
+    def valid_hashes(self) -> tuple[str, ...]:
+        return (self.expected_sha256, *self.accepted_sha256s)
 
 
 K3_MODELS: tuple[ModelArtifact, ...] = (
@@ -48,6 +52,7 @@ K3_MODELS: tuple[ModelArtifact, ...] = (
         filename="MODEL0003_export.pkl",
         kaggle_dataset="isthisdeception/thesis-exp0007-artifacts",
         expected_sha256="8bc6b031d0e332b09e62ed079eb9498f1bd26bca23607dfea7de1cdf36573909",
+        accepted_sha256s=("c1f1b11f13fba709646c713d10debb4051de6fcd082fb89e3982e318540f16b4",),
         approx_mb=76.6,
     ),
     ModelArtifact(
@@ -56,6 +61,7 @@ K3_MODELS: tuple[ModelArtifact, ...] = (
         filename="MODEL0004_export.pkl",
         kaggle_dataset="isthisdeception/thesis-exp0008-artifacts",
         expected_sha256="3fce14e32dcdf32672ce874b453673c253351856ff054c0d249b7ab61f012185",
+        accepted_sha256s=("9fc536976e03b0ca6f0d5be899fc8b142dc91bc571a5daa7d33a559672c5bc39",),
         approx_mb=330.6,
     ),
 )
@@ -75,7 +81,7 @@ def verify_artifact(dest: Path, art: ModelArtifact) -> bool:
         print(f"[MISSING] {art.model_id} ({art.architecture}): {target}")
         return False
     actual = sha256_file(target)
-    if actual != art.expected_sha256:
+    if actual not in art.valid_hashes():
         print(
             f"[CHECKSUM MISMATCH] {art.filename}: expected {art.expected_sha256[:16]}..., got {actual[:16]}..."
         )

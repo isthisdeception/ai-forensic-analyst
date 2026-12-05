@@ -138,11 +138,14 @@ describe("STEP-065 Investigation Flow Pages & MOD014 Verification", () => {
       expect(screen.getAllByText(/Inconclusive/i).length).toBeGreaterThan(0);
     });
     expect(screen.getByTestId("gauge-val-decision_confidence")).toHaveTextContent(
-      "Empty (not estimated)"
+      "Not estimated"
     );
     expect(
-      screen.getByText(/decision_confidence is empty \(null\) and was not estimated\./i)
+      screen.getByText(/Overall trust score could not be estimated/i)
     ).toBeInTheDocument();
+    // Collapsible audit drawer reveals raw MOD008 / EV IDs on demand
+    fireEvent.click(screen.getByRole("button", { name: /Technical & Audit Details/i }));
+    expect(screen.getByText(/low_decision_confidence_inconclusive/i)).toBeInTheDocument();
   });
 
   it("MOD014 spec test: disconnected API shows the MOD016/MOD014 error message and never displays a decision", async () => {
@@ -158,7 +161,7 @@ describe("STEP-065 Investigation Flow Pages & MOD014 Verification", () => {
         screen.getByText(/Backend API is unreachable\. No decision was produced\./i)
       ).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Four-Way Forensic Decision:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Authenticity Verdict/i)).not.toBeInTheDocument();
   });
 
   it("wires Upload -> Progress -> Evidence -> Explanation -> Report pages via src/api", async () => {
@@ -340,38 +343,41 @@ describe("STEP-065 Investigation Flow Pages & MOD014 Verification", () => {
     const fileInput = document.querySelector('input[type="file"]');
     const sampleFile = new File(["pngbytes"], "suspect.png", { type: "image/png" });
     fireEvent.change(fileInput, { target: { files: [sampleFile] } });
-    fireEvent.click(screen.getByRole("button", { name: /Submit for Forensic Investigation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze Image/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/View Result Summary/i)).toBeInTheDocument();
     });
     unmount();
 
-    // 2. Evidence Viewer page
+    // 2. Evidence Viewer page (human-friendly cards + collapsible EV audit table)
     const evRender = renderApp("/cases/CASE000001/evidence");
     await waitFor(() => {
-      expect(screen.getAllByText("EV000011").length).toBeGreaterThan(0);
+      expect(screen.getByText("Face Detection Check")).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByRole("button", { name: /Inspect Full Payload \(EV000011\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Audit Registry Table/i }));
+    expect(screen.getAllByText("EV000011").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /Inspect Raw Data \(Face Detection Check\)/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     evRender.unmount();
 
-    // 3. Explanation & Reasoning Viewer page
+    // 3. Explanation & Reasoning Viewer page (collapsible Policy A.9 technical drawer)
     const explRender = renderApp("/cases/CASE000001/explanation");
     await waitFor(() => {
       expect(
         screen.getByText(/Evidence EV000011 \(face_detection, quality high\) records value 1 count\./i)
       ).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole("button", { name: /Technical Explainability & Policy A\.9 Data/i }));
     expect(screen.getByText(/null \(no_data\)/i)).toBeInTheDocument();
     explRender.unmount();
 
     // 4. Report Viewer page
     const repRender = renderApp("/cases/CASE000001/report");
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /Markdown \(Template 24\)/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Readable Summary \(Markdown\)/i })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByRole("tab", { name: /Markdown \(Template 24\)/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Readable Summary \(Markdown\)/i }));
     expect(screen.getByText(/# Case Report: CASE000001/i)).toBeInTheDocument();
     repRender.unmount();
   });

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import os
 import pathlib
+import pickle
 import threading
+import types
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -109,23 +111,59 @@ def _normalize_grid(grid_2d) -> dict[str, Any] | None:
     }
 
 
+_IMAGENET_MEAN = (0.485, 0.456, 0.406)
+_IMAGENET_STD = (0.229, 0.224, 0.225)
+
+
+def _preprocess_imagenet_tensor(image: Image.Image, *, image_size: int = 224, device: str = "cpu"):
+    """Match FastAI training preprocessing: RGB -> bilinear squish resize -> /255 -> ImageNet norm."""
+
+    import numpy as np
+    import torch
+
+    rgb = image.convert("RGB")
+    if rgb.size != (image_size, image_size):
+        rgb = rgb.resize((image_size, image_size), Image.Resampling.BILINEAR)
+    arr = np.asarray(rgb, dtype=np.float32).transpose(2, 0, 1) / 255.0
+    mean = np.asarray(_IMAGENET_MEAN, dtype=np.float32).reshape(3, 1, 1)
+    std = np.asarray(_IMAGENET_STD, dtype=np.float32).reshape(3, 1, 1)
+    norm = (arr - mean) / std
+    return torch.from_numpy(norm).unsqueeze(0).to(device)
+
+
 class FastAIPredictor:
-    def __init__(self, learn, positive_class: str, *, device: str = "cpu") -> None:
+    def __init__(self, learn, positive_class: str, *, device: str = "cpu", image_size: int = 224) -> None:
         self._learn = learn
         self._device = device
+        self._image_size = image_size
         self._infer_lock = threading.Lock()
+        self._use_direct_torch = getattr(type(learn), "__module__", "").startswith("fastai")
         vocab = [str(label) for label in learn.dls.vocab]
         if positive_class not in vocab:
             raise ModelLoadError(f"vocab has no {positive_class!r}")
         self._index = vocab.index(positive_class)
+        if self._use_direct_torch and hasattr(learn, "model"):
+            learn.model.to(device).eval()
 
-    def _compute_grad_cam(self, image: Image.Image) -> dict[str, Any] | None:
+    def _build_input_tensor(self, image: Image.Image):
+        import torch
+
+        if self._use_direct_torch:
+            return _preprocess_imagenet_tensor(image, image_size=self._image_size, device=self._device)
+        from fastai.vision.core import PILImage
+
+        rgb = image.convert("RGB")
+        dl = self._learn.dls.test_dl([PILImage.create(rgb)])
+        batch = dl.one_batch()
+        xb = batch[0] if isinstance(batch, (tuple, list)) else batch
+        return xb if isinstance(xb, torch.Tensor) else None
+
+    def _compute_grad_cam(self, image: Image.Image, xb=None) -> dict[str, Any] | None:
         """Compute a compact 14x14 numeric Grad-CAM grid without producing rendered images or decision words."""
 
         try:
             import math
             import torch
-            from fastai.vision.core import PILImage
 
             model = self._learn.model
             located = _find_gradcam_target(model)
@@ -142,10 +180,8 @@ class FastAIPredictor:
                 if out.requires_grad:
                     out.register_hook(lambda grad: gradients.append(grad))
 
-            rgb = image.convert("RGB")
-            dl = self._learn.dls.test_dl([PILImage.create(rgb)])
-            batch = dl.one_batch()
-            xb = batch[0] if isinstance(batch, (tuple, list)) else batch
+            if xb is None:
+                xb = self._build_input_tensor(image)
             if not isinstance(xb, torch.Tensor):
                 return None
 
@@ -208,27 +244,51 @@ class FastAIPredictor:
 
     def predict(self, image: Image.Image, *, compute_attribution: bool = True) -> Inference:
         with self._infer_lock:
+            if self._use_direct_torch:
+                import torch
+
+                xb = _preprocess_imagenet_tensor(image, image_size=self._image_size, device=self._device)
+                model = self._learn.model
+                model.eval()
+                with torch.inference_mode():
+                    logits = model(xb)
+                    if isinstance(logits, (tuple, list)):
+                        logits = logits[0]
+                    probs = torch.softmax(logits.float(), dim=-1)[0]
+                fake_prob = float(probs[self._index].item())
+                grad_cam = self._compute_grad_cam(image, xb=xb) if compute_attribution else None
+                return Inference(fake_probability=fake_prob, grad_cam=grad_cam)
+
             _decision, _index, probs = self._learn.predict(image.convert("RGB"))
             fake_prob = float(probs[self._index])
             grad_cam = self._compute_grad_cam(image) if compute_attribution else None
             return Inference(fake_probability=fake_prob, grad_cam=grad_cam)
 
 
+class _CrossPlatformUnpickler(pickle.Unpickler):
+    """Bridge Python 3.13 `pathlib._local` and PosixPath/WindowsPath pickles across OS & Python versions."""
+
+    def find_class(self, module: str, name: str):
+        if module in ("pathlib", "pathlib._local"):
+            if name in ("PosixPath", "WindowsPath", "Path"):
+                return pathlib.Path
+            if hasattr(pathlib, name):
+                return getattr(pathlib, name)
+        return super().find_class(module, name)
+
+
+def _compat_pickle_module():
+    attrs = {k: getattr(pickle, k) for k in dir(pickle) if k != "Unpickler"}
+    attrs["Unpickler"] = _CrossPlatformUnpickler
+    return types.SimpleNamespace(**attrs)
+
+
 def _load_learner_cross_platform(export_path: Path, *, cpu: bool):
-    """Load a FastAI export saved on Linux/Kaggle safely on both Linux and Windows."""
+    """Load a FastAI export saved on Linux/Kaggle safely across Linux, Windows, and Python 3.11–3.13."""
 
     from fastai.learner import load_learner
 
-    if os.name != "nt":
-        return load_learner(export_path, cpu=cpu)
-
-    # Linux-pickled FastAI learners embed pathlib.PosixPath objects; alias temporarily on Windows.
-    saved_posix = pathlib.PosixPath
-    try:
-        pathlib.PosixPath = pathlib.WindowsPath  # type: ignore[misc]
-        return load_learner(export_path, cpu=cpu)
-    finally:
-        pathlib.PosixPath = saved_posix  # type: ignore[misc]
+    return load_learner(export_path, cpu=cpu, pickle_module=_compat_pickle_module())
 
 
 def load_fastai_predictor(

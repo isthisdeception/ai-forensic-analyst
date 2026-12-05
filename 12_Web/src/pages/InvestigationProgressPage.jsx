@@ -40,12 +40,12 @@ export function InvestigationProgressPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-800/70 bg-emerald-950/30 px-4 py-3">
           <div>
             <p className="text-sm font-semibold text-emerald-200">
-              Forensic Investigation Complete — All 9 Stages Recorded
+              Analysis Complete — All 9 Checks Finished
             </p>
             <p className="text-xs text-emerald-300/80">
               {failures.length > 0
-                ? `Completed with ${failures.length} non-fatal MOD016 notice(s). Open Result Summary to inspect evidence, decision, and limitations.`
-                : "Decision, calibrated 4D confidence, Grad-CAM attribution, and Template 24 report are ready."}
+                ? `Finished with ${failures.length} advisory notice${failures.length > 1 ? "s" : ""}. Open the Verdict & Summary page to review the full result.`
+                : "Your verdict, reliability profile, visual attention heatmap, and full report are ready."}
             </p>
           </div>
           <Link to={`/cases/${caseId}/result`}>
@@ -56,18 +56,13 @@ export function InvestigationProgressPage() {
         </div>
       ) : null}
 
-      {loading && !jobStatus ? <LoadingSpinner label="Polling investigation status…" /> : null}
+      {loading && !jobStatus ? <LoadingSpinner label="Checking analysis progress…" /> : null}
       {error ? <ErrorState error={error} onRetry={refresh} /> : null}
 
       {failures.map((fail) =>
         status === "completed" ? (
           <Alert
             key={fail.failure_id || fail.name}
-            title={
-              fail.name === "model_unavailable"
-                ? "Specialist Model Weight Not Mounted (Non-Fatal MOD016 Notice)"
-                : "Pipeline Warning (MOD016)"
-            }
             tone="warning"
             failureRecord={fail}
           />
@@ -75,27 +70,22 @@ export function InvestigationProgressPage() {
           <ErrorState
             key={fail.failure_id || fail.name}
             error={fail}
-            title={
-              fail.name === "low_confidence"
-                ? "Pipeline Warning (MOD016)"
-                : "Investigation Stopped by Validation / Pipeline Gate (MOD016)"
-            }
           />
         )
       )}
 
       <Card
-        title="Executed Pipeline Trace"
-        subtitle="Real-time stage progression reported by GET /cases/{id}/status"
+        title="Analysis Step History"
+        subtitle="Live progress through all automated image verification and AI detection steps"
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" onClick={refresh}>
-              Refresh Status
+              Refresh
             </Button>
             {status === "completed" ? (
               <Link to={`/cases/${caseId}/result`}>
                 <Button variant="outline" size="sm">
-                  Open Decision & Confidence →
+                  Open Verdict & Summary →
                 </Button>
               </Link>
             ) : null}

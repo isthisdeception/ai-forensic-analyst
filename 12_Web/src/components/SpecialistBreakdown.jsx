@@ -1,13 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { getModelMeta, humanizeQuality } from "../utils/humanize.js";
 import { Card } from "./Card.jsx";
 import { StatusBadge } from "./StatusBadge.jsx";
-
-const PARADIGM_META = {
-  MODEL0001: { label: "ResNet-50", paradigm: "CNN Residual", exp: "EXP0001" },
-  MODEL0003: { label: "EfficientNet-B4", paradigm: "CNN Compound", exp: "EXP0007" },
-  MODEL0004: { label: "ViT-B/16", paradigm: "Vision Transformer", exp: "EXP0008" },
-};
 
 export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
   const dlItems = (evidenceItems || []).filter(
@@ -22,11 +17,7 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
     const proc = item.processed_output || {};
     const raw = item.raw_output || {};
     const modelId = proc.model_id || raw.model_id || "MODEL0001";
-    const meta = PARADIGM_META[modelId] || {
-      label: raw.architecture || modelId,
-      paradigm: "Specialist",
-      exp: raw.experiment_id || "—",
-    };
+    const meta = getModelMeta(modelId, raw.architecture);
     const prob = typeof proc.value === "number" ? proc.value : null;
     const threshold = typeof proc.threshold === "number" ? proc.threshold : 0.5;
     const side = prob === null ? "unknown" : prob >= threshold ? "positive_class" : "negative_class";
@@ -37,9 +28,9 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
     return {
       evidenceId: item.evidence_id,
       modelId,
-      architecture: raw.architecture || meta.label,
-      paradigm: meta.paradigm,
-      experimentId: raw.experiment_id || meta.exp,
+      architecture: raw.architecture || meta.name,
+      role: meta.role,
+      experimentId: raw.experiment_id || meta.experimentId,
       prob,
       threshold,
       side,
@@ -54,22 +45,22 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
 
   return (
     <Card
-      title={`Deep-Learning Specialist Breakdown (MOD004 — K=${parsed.length})`}
+      title={`AI Detector Results (${parsed.length} ${parsed.length === 1 ? "Model" : "Models"})`}
       subtitle={
         isMulti
-          ? "Cross-paradigm specialist probabilities evaluated against each model's frozen validation threshold"
-          : "Single-specialist probability evaluated against its frozen validation threshold (never a bare verdict)"
+          ? "Each AI model independently scores how likely the image is AI-generated; disagreement triggers an Inconclusive safety verdict"
+          : "AI detector score evaluated against its calibrated threshold and combined with image forensic checks"
       }
       actions={
         isMulti ? (
           <StatusBadge
-            label={contested ? "Cross-Paradigm Disagreement" : `K=${parsed.length} Unanimous`}
+            label={contested ? "Models Disagreed" : `All ${parsed.length} Models Agreed`}
             tone={contested ? "Inconclusive" : "completed"}
           />
         ) : null
       }
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-4 ${parsed.length > 1 ? "md:grid-cols-3" : "md:grid-cols-1"}`}>
         {parsed.map((spec) => {
           const pct = spec.prob !== null ? Math.round(spec.prob * 1000) / 10 : null;
           const threshPct = Math.round(spec.threshold * 1000) / 10;
@@ -82,20 +73,15 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-sky-400">{spec.modelId}</span>
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                      {spec.paradigm}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-100">{spec.architecture}</p>
+                  <p className="text-sm font-bold text-slate-100">{spec.architecture}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">{spec.role}</p>
                 </div>
-                <StatusBadge label={spec.quality} tone={spec.quality} />
+                <StatusBadge label={humanizeQuality(spec.quality)} tone={spec.quality} />
               </div>
 
               <div className="mt-3">
                 <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-slate-400">Raw P(synthetic)</span>
+                  <span className="text-slate-400">AI-Generated Score</span>
                   <span className="font-mono text-sm font-bold text-slate-100">
                     {pct !== null ? `${pct.toFixed(1)}%` : "—"}
                   </span>
@@ -108,17 +94,19 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
                     style={{ width: `${pct !== null ? Math.min(100, Math.max(2, pct)) : 0}%` }}
                   />
                   <div
-                    title={`Frozen validation threshold τ = ${spec.threshold.toFixed(3)}`}
+                    title={`Decision cutoff: ${threshPct.toFixed(1)}%`}
                     className="absolute bottom-0 top-0 w-0.5 bg-amber-300"
                     style={{ left: `${threshPct}%` }}
                   />
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>
-                    Threshold τ = <span className="font-mono text-amber-300">{spec.threshold.toFixed(3)}</span>
-                  </span>
-                  <span className="font-mono text-slate-300">
-                    {isPositive ? "Above τ (positive)" : "Below τ (negative)"}
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Cutoff: {threshPct.toFixed(1)}%</span>
+                  <span
+                    className={`font-semibold ${
+                      isPositive ? "text-rose-400" : "text-emerald-400"
+                    }`}
+                  >
+                    {isPositive ? "Leans AI-Generated" : "Leans Authentic"}
                   </span>
                 </div>
               </div>
@@ -126,12 +114,12 @@ export function SpecialistBreakdown({ evidenceItems = [], caseId }) {
               <div className="mt-3 flex items-center justify-between border-t border-slate-800/80 pt-2 text-[11px] text-slate-400">
                 <Link
                   to={`/cases/${caseId}/evidence`}
-                  className="font-mono text-sky-300 hover:underline"
+                  className="text-sky-400 hover:underline"
                 >
-                  {spec.evidenceId}
+                  View check details →
                 </Link>
                 <span className="font-mono">
-                  {spec.latencyMs !== null ? `${spec.latencyMs} ms` : spec.experimentId}
+                  {spec.latencyMs !== null ? `${spec.latencyMs} ms` : spec.architecture}
                 </span>
               </div>
             </div>

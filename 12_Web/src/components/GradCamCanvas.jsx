@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { humanizeModelName } from "../utils/humanize.js";
 import { StatusBadge } from "./StatusBadge.jsx";
 
 const COLORMAPS = {
@@ -120,15 +121,18 @@ export function GradCamCanvas({ mapData, imageUrl, caseId }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-100">
-            Interactive Spatial Attribution Overlay (Client-Side A.9 Renderer)
+            Visual Attention Heatmap (Grad-CAM)
           </h3>
           <p className="text-xs text-slate-400">
-            Rendered live in browser from numeric {activeMap.grid_rows || values.length}×
-            {activeMap.grid_cols || values[0]?.length} Grad-CAM JSON matrix — zero server-fabricated heatmap images.
+            Brighter, warmer regions highlight which areas of the face most influenced the AI detector.
           </p>
         </div>
         <StatusBadge
-          label={activeMap.architecture_family ? `${activeMap.architecture_family.toUpperCase()} Grad-CAM` : "Grad-CAM"}
+          label={
+            activeMap.architecture_family === "vit"
+              ? "Transformer Attention"
+              : "CNN Attention Map"
+          }
           tone="info"
         />
       </div>
@@ -144,7 +148,7 @@ export function GradCamCanvas({ mapData, imageUrl, caseId }) {
                 : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
             }`}
           >
-            K={specialistKeys.length} Consensus
+            Combined ({specialistKeys.length} Models)
           </button>
           {specialistKeys.map((mid) => {
             const spec = mapData.specialists[mid];
@@ -159,7 +163,7 @@ export function GradCamCanvas({ mapData, imageUrl, caseId }) {
                     : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
                 }`}
               >
-                {mid} {spec?.architecture ? `(${spec.architecture})` : ""}
+                {humanizeModelName(mid, spec?.architecture)}
               </button>
             );
           })}
@@ -233,19 +237,21 @@ export function GradCamCanvas({ mapData, imageUrl, caseId }) {
 
           <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs sm:grid-cols-3">
             <div>
-              <dt className="text-[11px] text-slate-400">Peak Hotspot</dt>
+              <dt className="text-[11px] text-slate-400">Peak Focus Region</dt>
               <dd className="font-mono text-slate-100">
-                ({hotspot.row ?? "—"}, {hotspot.col ?? "—"}) • {hotspot.value ?? activeMap.max ?? "—"}
+                Row {hotspot.row ?? "—"}, Col {hotspot.col ?? "—"}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-slate-400">Mean Activation</dt>
-              <dd className="font-mono text-slate-100">{activeMap.mean ?? "—"}</dd>
+              <dt className="text-[11px] text-slate-400">Average Focus</dt>
+              <dd className="font-mono text-slate-100">
+                {typeof activeMap.mean === "number" ? `${Math.round(activeMap.mean * 100)}%` : "—"}
+              </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-slate-400">Target Layer</dt>
-              <dd className="truncate font-mono text-slate-200" title={activeMap.layer || "consensus"}>
-                {activeMap.layer || "multi-specialist"}
+              <dt className="text-[11px] text-slate-400">Resolution Grid</dt>
+              <dd className="font-mono text-slate-200" title={activeMap.layer || "consensus"}>
+                {activeMap.grid_rows || values.length}×{activeMap.grid_cols || values[0]?.length}
               </dd>
             </div>
           </dl>

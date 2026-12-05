@@ -2,9 +2,9 @@ import React from "react";
 import { VersionBadge } from "./VersionBadge.jsx";
 
 const FORMATS = [
-  { key: "json", label: "JSON" },
-  { key: "markdown", label: "Markdown (Template 24)" },
-  { key: "html", label: "HTML" },
+  { key: "markdown", label: "Readable Summary (Markdown)" },
+  { key: "json", label: "Structured Data (JSON)" },
+  { key: "html", label: "Web Format (HTML)" },
 ];
 
 export function ReportViewer({
@@ -12,7 +12,7 @@ export function ReportViewer({
   reportJson = null,
   reportMarkdown = "",
   reportHtml = "",
-  activeFormat = "json",
+  activeFormat = "markdown",
   onFormatChange,
 }) {
   const stamps = reportJson?.version_stamps;
@@ -22,7 +22,7 @@ export function ReportViewer({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-100">
-            Reproducible Forensic Case Report ({caseId || "Case"})
+            Complete Case Report ({caseId || "Case"})
           </h3>
           {stamps ? (
             <div className="mt-1">
