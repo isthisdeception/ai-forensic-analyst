@@ -109,3 +109,19 @@ sudo docker compose logs -f --tail=100
 cd /opt/ai-forensic-analyst && git pull origin main
 cd 14_Deployment && sudo docker compose --env-file .env.production up -d --build
 ```
+
+---
+
+## 6. Automated CI/CD (GitHub Actions → AWS EC2)
+
+Two GitHub Actions workflows automate verification and production delivery:
+
+- **CI (`.github/workflows/ci.yml`):** Runs on every pull request and `main` push (`11_AI_Forensic_System`, `13_Backend`, `17_Automation` config validation, `12_Web` Vitest + Vite build, and `docker compose config`).
+- **CD (`.github/workflows/deploy.yml`):** Runs automatically after `CI` passes on `main` (and supports manual `workflow_dispatch` targeting `auto`, `frontend`, `backend`, `both`, or `sync-only`).
+
+Required encrypted GitHub Repository Secrets:
+- `EC2_HOST` — EC2 public IP or hostname
+- `EC2_USER` — SSH login user (`ubuntu`)
+- `EC2_SSH_KEY` — Private PEM key authorized on EC2
+
+On each deploy, the workflow preserves active Let's Encrypt TLS Nginx config (`nginx/default.conf`), rebuilds only services whose source directories changed, waits for both Docker containers to report `healthy`, prunes dangling Docker layers, and runs an external HTTPS smoke test against `/api/v1/health` and `/api/v1/version`.
