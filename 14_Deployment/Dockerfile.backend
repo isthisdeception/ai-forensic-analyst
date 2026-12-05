@@ -41,7 +41,7 @@ COPY 14_Deployment/scripts /app/14_Deployment/scripts
 RUN sed -i 's/\r$//' /app/14_Deployment/scripts/*.sh \
     && chmod +x /app/14_Deployment/scripts/backend_entrypoint.sh \
     && useradd --create-home --shell /bin/bash forensic \
-    && mkdir -p /app/runtime/cases /app/runtime/logs /app/runtime/registries /app/models \
+    && mkdir -p /app/runtime/cases /app/runtime/logs /app/runtime/registries /app/models /app/13_Backend/media \
     && chown -R forensic:forensic /app/runtime /app/models /app/13_Backend/media
 
 USER forensic
