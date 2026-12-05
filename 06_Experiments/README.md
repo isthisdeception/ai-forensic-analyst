@@ -3,18 +3,9 @@
 **Purpose:** One folder per experiment (EXPxxxx). Never mix experiments.
 
 ## Contents
-Config, README, logs, metrics, predictions, learning curves, checkpoint info, observations, conclusions.
+One isolated directory per experiment (`EXP0001`–`EXP0008`) containing validated `config.yaml`, experiment README, epoch/training logs, evaluation metrics, prediction manifests, and checkpoint references.
 
-## Workflow
-Experiment/Training agents write, Evaluation consumes.
-
-## Owner
-Experiment/Training Agents
-
-## Related Folders
-05_Models
-
-## Expected Outputs
-config.yaml, experiment_readme.md, failure_report.md
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md`. Please refer to the handbook for full policy details.*
+## Key Files
+- `experiment_registry.csv` — master index of experiments, datasets, splits, and status
+- `EXPxxxx/config.yaml` — immutable experiment configuration validated prior to training
+- `EXPxxxx/metrics/` — validation and test metrics consumed by `08_Evaluation/` and the runtime forensic backend

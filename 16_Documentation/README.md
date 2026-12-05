@@ -1,7 +1,6 @@
 # 16_Documentation
 
-**Purpose:** Developer, user, API, installation, integration, testing, and system architecture documentation.  
-**Policy:** Governs [§16_Documentation](../MASTER_RESEARCH_OPERATING_SYSTEM.md#16_documentation) and [Checklist 12](../MASTER_RESEARCH_OPERATING_SYSTEM.md#checklist-12--documentation). Links to [MASTER_RESEARCH_OPERATING_SYSTEM.md](../MASTER_RESEARCH_OPERATING_SYSTEM.md) rather than duplicating handbook rules.
+**Purpose:** System architecture, REST API, developer, user, installation, integration, and testing documentation.
 
 ## Contents
 
@@ -16,15 +15,4 @@
 | [integration_guide.md](./integration_guide.md) | Cross-tier wiring (`12_Web` ↔ `13_Backend` ↔ `11_AI_Forensic_System`) and smoke verification | STEP-066 |
 | [test_plan.md](./test_plan.md) | Cross-tier test plan (`55` core, `18` backend, `12` frontend unit/page/regression, live integration, `6` UAT) | STEP-067 |
 | [workflow_diagrams/](./workflow_diagrams/README.md) | Mermaid diagrams for 3-tier architecture, 18-module pipeline, and multi-platform dev workflow | STEP-068 |
-| [documentation_audit.md](./documentation_audit.md) | Checklist 12 Documentation Gate audit report & consistency verification | STEP-068 |
-
-## Workflow
-Documentation agent authors and synchronizes docs; developers, users, and thesis examiners consume them. Do not duplicate the handbook.
-
-## Owner
-Documentation Agent
-
-## Related Folders
-All sections (`01_`–`20_`, `environment/`)
-
-> *This folder follows the canonical repository hygiene and naming rules defined in [`MASTER_RESEARCH_OPERATING_SYSTEM.md`](../MASTER_RESEARCH_OPERATING_SYSTEM.md).*
+| [documentation_audit.md](./documentation_audit.md) | Documentation consistency and completeness verification | STEP-068 |

@@ -40,39 +40,15 @@
   - **Next:** STEP-030 Environment definition & version lock
 
 ## Contents
-Raw immutable originals (`raw/`), processed datasets (`processed/`), splits (`splits/`), metadata (`metadata/`), reports (`reports/`), licenses (`licenses/`).
+Raw immutable originals (`raw/`, gitignored), processed datasets (`processed/`, gitignored), splits (`splits/`), metadata (`metadata/`), validation/EDA reports (`reports/`), and dataset licenses (`licenses/`).
 
-## Workflow
-Dataset agents write, Preprocessing and Experiments read. Never modify `raw/`.
-
-## Owner
-Dataset Discovery Agent / Dataset Evaluation Agent / Metadata Agent / Human
-
-## Related Folders
-`04_Preprocessing`, `08_Evaluation`, `02_Literature`
-
-## Expected Outputs & Registries
-- `03_Datasets/metadata/dataset_candidates.csv` (Phase D1)
-- `03_Datasets/metadata/dataset_evaluation.csv` (Phase D2)
-- `03_Datasets/metadata/datasets.csv` (Phase D3)
-- `03_Datasets/metadata/dataset_pointers.md` (Phase D4/D5)
-- `03_Datasets/reports/integrity_report.csv` (Phase D4/D5)
-- `03_Datasets/reports/download_instructions.md` (Phase D4/D5 — Human Task)
-- `03_Datasets/metadata/dataset_registry.csv` (Phase D15)
-- `03_Datasets/metadata/dataset_versions.csv` (Phase D14)
-- `03_Datasets/reports/dataset_audit.md` (Checklist 3)
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md` (§4).*
-
-## Cross-Linked Agents
-The following agents operate within this domain:
-- [Discovery](../../19_Prompts/agents/dataset/discovery.md)
-- [Evaluation](../../19_Prompts/agents/dataset/evaluation.md)
-- [Metadata](../../19_Prompts/agents/dataset/metadata.md)
-- [Validation](../../19_Prompts/agents/dataset/validation.md)
-- [Quality](../../19_Prompts/agents/dataset/quality.md)
-- [Preprocessing](../../19_Prompts/agents/dataset/preprocessing.md)
-- [Split](../../19_Prompts/agents/dataset/split.md)
-- [Statistics](../../19_Prompts/agents/dataset/statistics.md)
-- [Documentation](../../19_Prompts/agents/dataset/documentation.md)
-- [Registry](../../19_Prompts/agents/dataset/registry.md)
+## Registries & Reports
+- `03_Datasets/metadata/dataset_candidates.csv`
+- `03_Datasets/metadata/dataset_evaluation.csv`
+- `03_Datasets/metadata/datasets.csv`
+- `03_Datasets/metadata/dataset_pointers.md`
+- `03_Datasets/reports/integrity_report.csv`
+- `03_Datasets/reports/download_instructions.md`
+- `03_Datasets/metadata/dataset_registry.csv`
+- `03_Datasets/metadata/dataset_versions.csv`
+- `03_Datasets/reports/dataset_audit.md`

@@ -1,23 +1,14 @@
-# Pull Request Summary
+## Summary
 
-## Description
-<!-- Provide a brief description of the changes. -->
+<!-- Describe what changed and why. -->
 
 ## Linked Issue
-<!-- Closes #IssueNumber -->
 
-## Platform Note
-> Implemented by Antigravity / Reviewed in Cursor
+<!-- Closes # -->
 
-## Quality Gate / Checklist Reference
-<!-- Mention which Checklist from the handbook this PR satisfies (e.g. Checklist 3 Dataset Readiness) -->
+## Verification
 
-## Definition of Done (A.5) Confirmation
-- [ ] The objective was completed.
-- [ ] The work is reproducible.
-- [ ] Documentation is complete.
-- [ ] The relevant registry is updated.
-- [ ] The repository is synchronized.
-- [ ] Quality has been verified (relevant checklist PASS).
-- [ ] Another researcher could reproduce the work.
-- [ ] It would survive peer review.
+- [ ] Backend & core forensic tests pass (`pytest 11_AI_Forensic_System/tests 13_Backend/tests`)
+- [ ] Frontend tests and build pass (`cd 12_Web && npm test && npm run build`)
+- [ ] No secrets, `.env` files, or binary model artifacts committed
+- [ ] Documentation updated where applicable

@@ -415,11 +415,11 @@ class _Checker:
 
 
 def find_repo_root(start: str | Path) -> Path:
-    """Walk upward until the folder holding MASTER_RESEARCH_OPERATING_SYSTEM.md."""
+    """Walk upward until the repository root containing 11_AI_Forensic_System/ and 05_Models/."""
 
     current = Path(start).resolve()
     for candidate in (current, *current.parents):
-        if (candidate / "MASTER_RESEARCH_OPERATING_SYSTEM.md").is_file():
+        if (candidate / "11_AI_Forensic_System").is_dir() and (candidate / "05_Models").is_dir():
             return candidate
     raise FileNotFoundError(f"could not locate repo root above {start}")
 

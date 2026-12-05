@@ -30,9 +30,9 @@ def _load_index(index_path: Path) -> list[dict[str, str]]:
 def find_repo_root(start: Path | None = None) -> Path:
     start = start or Path(__file__).resolve()
     for p in [start, *start.parents]:
-        if (p / "MASTER_RESEARCH_OPERATING_SYSTEM.md").is_file():
+        if (p / "11_AI_Forensic_System").is_dir() and (p / "05_Models").is_dir():
             return p
-    raise FileNotFoundError("Could not locate thesis repo root")
+    raise FileNotFoundError("Could not locate repository root")
 
 
 def _resolve_index_path(repo_root: Path, output_id: str) -> Path:

@@ -8,10 +8,10 @@ Run from `17_Automation/`:
 
 ```
 python -m config_validation ../06_Experiments/EXP0001/config.yaml
-python -m config_validation ../18_Templates/config.yaml --template
+python -m config_validation config_validation/config.template.yaml --template
 ```
 
-Exit code is `0` when every file passes and `1` otherwise. `--repo-root` overrides auto-detection (the folder containing `MASTER_RESEARCH_OPERATING_SYSTEM.md`).
+Exit code is `0` when every file passes and `1` otherwise. `--repo-root` overrides auto-detection (the folder containing `11_AI_Forensic_System/` and `05_Models/`).
 
 From Python:
 
@@ -24,7 +24,7 @@ validate_config_file("06_Experiments/EXP0001/config.yaml").raise_if_failed()
 ## Modes
 
 - **Ready (default):** for `06_Experiments/EXPxxxx/config.yaml`. Requires a real `EXP####` ID, a hex `git_commit`, and a timezone-aware ISO-8601 `timestamp`.
-- **Template (`--template`):** for `18_Templates/config.yaml`. Allows `EXPxxxx` and unset `git_commit` / `timestamp`; every other check still runs.
+- **Template (`--template`):** for `config_validation/config.template.yaml`. Allows `EXPxxxx` and unset `git_commit` / `timestamp`; every other check still runs.
 
 ## Checks
 

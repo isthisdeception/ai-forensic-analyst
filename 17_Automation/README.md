@@ -98,16 +98,5 @@ Environment scripts, Kaggle sync scripts, Git automation, health checks, dataset
 - Entrypoint: `python -m dataset_eda --roots ... --out ...` or `step023_run_eda.py`
 - Outputs: `03_Datasets/reports/eda_*.csv` + figure specs in `09_Figures/specs/` (A.9 — no rendered figures)
 
-## Workflow
-Automation agents write, all workflows consume. No automated scientific decisions.
-
-## Owner
-Automation/DevOps Agents
-
-## Related Folders
-10_Github_Kaggle_Antigravity, 13_Quality_Assurance
-
-## Expected Outputs
-automation scripts
-
-> *This folder follows the canonical repository hygiene and naming rules defined in `MASTER_RESEARCH_OPERATING_SYSTEM.md`. Please refer to the handbook for full policy details.*
+## Cross-Tier Verification
+Run `python 17_Automation/run_all_tests.py` from the repository root to execute core pytest, Django check/pytest, React Vitest + Vite build, live integration, and UAT suites.
