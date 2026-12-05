@@ -29,7 +29,7 @@ This guide deploys the full-stack **AI Forensic Analyst** (`12_Web` React + `13_
 SSH into your EC2 instance (`ssh -i your-key.pem ubuntu@<EC2_PUBLIC_IP>`) and run:
 
 ```bash
-git clone https://github.com/isthisdeception/thesis.git /opt/ai-forensic-analyst
+git clone https://github.com/isthisdeception/ai-forensic-analyst.git /opt/ai-forensic-analyst
 cd /opt/ai-forensic-analyst
 bash 14_Deployment/scripts/aws_ec2_bootstrap.sh
 ```
