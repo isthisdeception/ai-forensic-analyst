@@ -187,6 +187,9 @@ async def django_v1_asgi(scope, receive, send):
     await django_asgi_bridge(patched, receive, send)
 
 
+# Disable Gradio 6 SvelteKit Node SSR proxy so FastAPI binds :7860 directly and serves mounted `/api/v1/*` routes
+os.environ["GRADIO_SSR_MODE"] = "False"
+
 # ---------------------------------------------------------------------------
 # 5. Interactive Gradio UI (ZeroGPU-compatible) + Mounted Django `/api/v1` API
 # ---------------------------------------------------------------------------
@@ -298,7 +301,10 @@ This Space runs the 18-module trust-bounded forensic core (`ResNet-50`, `Efficie
 
 
 if __name__ == "__main__":
-    launch_result = demo.launch(prevent_thread_lock=True)
+    try:
+        launch_result = demo.launch(ssr_mode=False, prevent_thread_lock=True)
+    except TypeError:
+        launch_result = demo.launch(prevent_thread_lock=True)
     gradio_app = getattr(demo, "app", None)
     if gradio_app is None and isinstance(launch_result, tuple) and launch_result:
         gradio_app = launch_result[0]
