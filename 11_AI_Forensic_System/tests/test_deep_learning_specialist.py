@@ -123,3 +123,17 @@ def test_specialist_runs_beside_another_collector(tmp_path: Path) -> None:
     kinds = [item.evidence_type for item in result.items]
     assert kinds == ["image_statistics", "deep_learning_prediction"]
     assert result.failures == []
+
+
+def test_cross_platform_unpickler_bridges_py313_code_type_on_py310(monkeypatch) -> None:
+    import types
+    from io import BytesIO
+    from evidence.collectors.deep_learning_specialist import fastai_export
+
+    monkeypatch.setattr(fastai_export.sys, "version_info", (3, 10, 13, "final", 0))
+    unpickler = fastai_export._CrossPlatformUnpickler(BytesIO())
+    compat_fn = unpickler.find_class("cloudpickle.cloudpickle", "_builtin_type")
+    code_ctor = compat_fn("CodeType")
+    stub_code = code_ctor(*([0] * 18))
+    assert isinstance(stub_code, types.CodeType)
+    assert stub_code.co_freevars == ()

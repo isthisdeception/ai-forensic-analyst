@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import pathlib
 import pickle
+import sys
 import threading
 import types
 from dataclasses import dataclass
@@ -265,8 +266,30 @@ class FastAIPredictor:
             return Inference(fake_probability=fake_prob, grad_cam=grad_cam)
 
 
+def _compat_code_type_py310(*args):
+    """Return a harmless stub CodeType when unpickling Python 3.11+ (18-arg) bytecode on Python < 3.11."""
+
+    if len(args) > 16:
+        def _unused_py311_stub(*_a, **_kw):
+            raise RuntimeError(
+                "Unpickled Python 3.11+ FastAI helper function cannot run on Python < 3.11; "
+                "FastAIPredictor uses direct PyTorch inference instead."
+            )
+
+        return _unused_py311_stub.__code__
+    return types.CodeType(*args)
+
+
+def _compat_builtin_type(type_name: str):
+    if type_name == "CodeType" and sys.version_info < (3, 11):
+        return _compat_code_type_py310
+    import cloudpickle.cloudpickle as cp
+
+    return cp._builtin_type(type_name)
+
+
 class _CrossPlatformUnpickler(pickle.Unpickler):
-    """Bridge Python 3.13 `pathlib._local` and PosixPath/WindowsPath pickles across OS & Python versions."""
+    """Bridge Python 3.13 `pathlib._local`, PosixPath/WindowsPath, and 18-arg CodeType pickles across OS & Python versions."""
 
     def find_class(self, module: str, name: str):
         if module in ("pathlib", "pathlib._local"):
@@ -274,6 +297,8 @@ class _CrossPlatformUnpickler(pickle.Unpickler):
                 return pathlib.Path
             if hasattr(pathlib, name):
                 return getattr(pathlib, name)
+        if module in ("cloudpickle", "cloudpickle.cloudpickle") and name == "_builtin_type" and sys.version_info < (3, 11):
+            return _compat_builtin_type
         return super().find_class(module, name)
 
 
@@ -284,7 +309,7 @@ def _compat_pickle_module():
 
 
 def _load_learner_cross_platform(export_path: Path, *, cpu: bool):
-    """Load a FastAI export saved on Linux/Kaggle safely across Linux, Windows, and Python 3.11–3.13."""
+    """Load a FastAI export saved on Linux/Kaggle safely across Linux, Windows, and Python 3.10–3.13."""
 
     import torch
 
