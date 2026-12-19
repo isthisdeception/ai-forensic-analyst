@@ -1,0 +1,71 @@
+# Hugging Face Spaces Free CPU Basic (2 vCPU / 16 GB RAM) Backend Dockerfile
+# Deploys Django 5 REST API + 18-module AI Forensic Analyst + K=3 PyTorch/FastAI Ensemble on port 7860.
+# Pretrained K=3 weights (~507 MB) are fetched & SHA-256 verified from Zenodo (10.5281/zenodo.24940579) at build time.
+
+FROM python:3.11-slim AS runtime
+
+ARG GIT_COMMIT=main
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    FORENSIC_GIT_COMMIT=${GIT_COMMIT} \
+    DJANGO_SETTINGS_MODULE=forensic_backend.settings \
+    DJANGO_ENV=prod \
+    FORENSIC_DEFAULT_ANALYSIS_MODE=k3 \
+    FORENSIC_SPECIALIST_MODELS=MODEL0001,MODEL0003,MODEL0004 \
+    FORENSIC_ARTIFACT_ROOT=/app/models \
+    FORENSIC_DEVICE=cpu \
+    FORENSIC_ASYNC_MODE=thread \
+    FORENSIC_MEDIA_ROOT=/app/runtime/cases \
+    FORENSIC_LOG_DIR=/app/runtime/logs \
+    FORENSIC_EVIDENCE_REGISTRY=/app/runtime/registries/evidence_registry.csv \
+    FORENSIC_CASE_REGISTRY=/app/runtime/registries/case_registry.csv \
+    GUNICORN_BIND=0.0.0.0:7860 \
+    GUNICORN_WORKERS=1 \
+    GUNICORN_THREADS=4 \
+    GUNICORN_TIMEOUT=180
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        libgl1 \
+        libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Hugging Face Spaces runs containers as UID 1000
+RUN useradd -m -u 1000 -s /bin/bash forensic
+
+WORKDIR /app
+
+COPY 13_Backend/requirements.txt /app/13_Backend/requirements.txt
+COPY 14_Deployment/requirements-ml.txt /app/14_Deployment/requirements-ml.txt
+RUN pip install --upgrade pip \
+    && pip install -r /app/13_Backend/requirements.txt \
+    && pip install -r /app/14_Deployment/requirements-ml.txt
+
+COPY 05_Models/model_registry.csv /app/05_Models/model_registry.csv
+COPY 06_Experiments/EXP0001/metrics /app/06_Experiments/EXP0001/metrics
+COPY 06_Experiments/EXP0007/metrics /app/06_Experiments/EXP0007/metrics
+COPY 06_Experiments/EXP0008/metrics /app/06_Experiments/EXP0008/metrics
+COPY 08_Evaluation/EVAL0001/confidence_distribution.csv /app/08_Evaluation/EVAL0001/confidence_distribution.csv
+COPY 08_Evaluation/EVAL0001/calibration_summary.csv /app/08_Evaluation/EVAL0001/calibration_summary.csv
+COPY 11_AI_Forensic_System /app/11_AI_Forensic_System
+COPY 13_Backend /app/13_Backend
+COPY 14_Deployment/gunicorn /app/14_Deployment/gunicorn
+COPY 14_Deployment/scripts /app/14_Deployment/scripts
+
+# Pre-download & SHA-256 verify K=3 weights from Zenodo into the image layer for instant (<3s) cold boot
+RUN sed -i 's/\r$//' /app/14_Deployment/scripts/*.sh \
+    && chmod +x /app/14_Deployment/scripts/backend_entrypoint.sh /app/14_Deployment/scripts/hf_entrypoint.sh \
+    && mkdir -p /app/runtime/cases /app/runtime/logs /app/runtime/registries /app/models /app/13_Backend/media \
+    && python3 /app/14_Deployment/scripts/download_models.py --dest /app/models --source zenodo \
+    && chown -R forensic:forensic /app
+
+USER forensic
+WORKDIR /app/13_Backend
+
+EXPOSE 7860
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:7860/api/v1/health || exit 1
+
+ENTRYPOINT ["/app/14_Deployment/scripts/hf_entrypoint.sh"]

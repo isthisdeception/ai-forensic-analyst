@@ -1,12 +1,17 @@
 """Checksum-verified downloader for K=3 trained FastAI specialist exports (`MODEL0001`, `MODEL0003`, `MODEL0004`).
 
-Supports two production artifact sources (keeping large `.pkl` binaries out of Git per Policy A.6):
-  1. AWS S3 (`--s3-uri s3://your-bucket/models` or `S3_MODEL_URI` env var — recommended on EC2 with IAM role)
-  2. Kaggle Datasets API (`--source kaggle`, using `KAGGLE_API_TOKEN` or `~/.kaggle/kaggle.json`)
+Supports four artifact sources (keeping large `.pkl` binaries out of Git per Policy A.6):
+  1. Zenodo (`--source zenodo`, default zero-auth HTTPS from DOI `10.5281/zenodo.24940579`)
+  2. Generic HTTPS URL (`--source url --base-url https://...`, e.g. GitHub Release or Hugging Face mirror)
+  3. AWS S3 (`--source s3 --s3-uri s3://your-bucket/models` or `S3_MODEL_URI` env var — recommended on EC2)
+  4. Kaggle Datasets API (`--source kaggle`, using `KAGGLE_API_TOKEN` or `~/.kaggle/kaggle.json`)
 
 Usage:
-  python 14_Deployment/scripts/download_models.py --dest models --source kaggle
+  python 14_Deployment/scripts/download_models.py --dest models
+  python 14_Deployment/scripts/download_models.py --dest models --source zenodo
+  python 14_Deployment/scripts/download_models.py --dest models --source url --base-url https://example.org/models
   python 14_Deployment/scripts/download_models.py --dest models --source s3 --s3-uri s3://my-bucket/models
+  python 14_Deployment/scripts/download_models.py --dest models --source kaggle
   python 14_Deployment/scripts/download_models.py --dest models --verify-only
 """
 
@@ -19,8 +24,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+
+DEFAULT_ZENODO_RECORD_ID = "24940579"
+DEFAULT_ZENODO_DOI = f"10.5281/zenodo.{DEFAULT_ZENODO_RECORD_ID}"
+USER_AGENT = "AI-Forensic-Analyst/1.0.0 (+https://github.com/isthisdeception/ai-forensic-analyst)"
 
 
 @dataclass(frozen=True)
@@ -91,6 +101,39 @@ def verify_artifact(dest: Path, art: ModelArtifact) -> bool:
     return True
 
 
+def download_from_https(dest: Path, art: ModelArtifact, url: str, label: str = "HTTPS") -> None:
+    target = dest / art.filename
+    print(f"[{label}] Downloading {url} (~{art.approx_mb} MB) -> {target} ...")
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    tmp_path = target.with_suffix(target.suffix + ".part")
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp, tmp_path.open("wb") as out:
+            downloaded = 0
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+                downloaded += len(chunk)
+        shutil.move(str(tmp_path), str(target))
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def zenodo_file_url(record_id: str, filename: str) -> str:
+    clean_id = record_id.strip().rstrip("/")
+    if clean_id.startswith("10.5281/zenodo."):
+        clean_id = clean_id.split("zenodo.", 1)[1]
+    return f"https://zenodo.org/records/{clean_id}/files/{filename}?download=1"
+
+
+def download_from_zenodo(dest: Path, art: ModelArtifact, record_id: str) -> None:
+    url = zenodo_file_url(record_id, art.filename)
+    download_from_https(dest, art, url, label=f"Zenodo:{record_id}")
+
+
 def download_from_s3(dest: Path, art: ModelArtifact, s3_uri: str) -> None:
     src = f"{s3_uri.rstrip('/')}/{art.filename}"
     target = dest / art.filename
@@ -130,9 +173,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dest", default="models", help="Target directory for .pkl model exports (default: models)")
     parser.add_argument(
         "--source",
-        choices=("auto", "s3", "kaggle"),
+        choices=("auto", "zenodo", "url", "s3", "kaggle"),
         default="auto",
-        help="Artifact source: auto (S3 if S3_MODEL_URI set, else kaggle), s3, or kaggle",
+        help="Artifact source: auto (S3 if S3_MODEL_URI set, else Zenodo zero-auth HTTPS), zenodo, url, s3, or kaggle",
+    )
+    parser.add_argument(
+        "--zenodo-record",
+        default=os.environ.get("ZENODO_RECORD_ID", DEFAULT_ZENODO_RECORD_ID),
+        help=f"Zenodo record ID or DOI (default: {DEFAULT_ZENODO_RECORD_ID} / {DEFAULT_ZENODO_DOI})",
+    )
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("MODEL_BASE_URL", ""),
+        help="Base HTTPS URL for --source url (files fetched from <base-url>/<filename>)",
     )
     parser.add_argument("--s3-uri", default=os.environ.get("S3_MODEL_URI", ""), help="AWS S3 prefix (s3://bucket/prefix)")
     parser.add_argument(
@@ -153,7 +206,12 @@ def main(argv: list[str] | None = None) -> int:
 
     source = args.source
     if source == "auto":
-        source = "s3" if args.s3_uri else "kaggle"
+        if args.s3_uri:
+            source = "s3"
+        elif args.base_url:
+            source = "url"
+        else:
+            source = "zenodo"
 
     all_ok = True
     for art in selected:
@@ -163,7 +221,13 @@ def main(argv: list[str] | None = None) -> int:
             all_ok = False
             continue
         try:
-            if source == "s3":
+            if source == "zenodo":
+                download_from_zenodo(dest, art, args.zenodo_record)
+            elif source == "url":
+                if not args.base_url:
+                    raise ValueError("--base-url or MODEL_BASE_URL is required for --source url")
+                download_from_https(dest, art, f"{args.base_url.rstrip('/')}/{art.filename}", label="HTTPS")
+            elif source == "s3":
                 if not args.s3_uri:
                     raise ValueError("--s3-uri or S3_MODEL_URI is required for --source s3")
                 download_from_s3(dest, art, args.s3_uri)

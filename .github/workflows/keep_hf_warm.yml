@@ -1,0 +1,35 @@
+name: Keep Hugging Face Backend Warm
+
+on:
+  schedule:
+    # Ping every 12 hours so the free Hugging Face Space never sleeps after 48h inactivity
+    - cron: "15 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping HF Space & Live Domain Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Warm up backend health endpoint
+        env:
+          HF_SPACE_URL: ${{ vars.HF_SPACE_URL }}
+          LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || 'https://ai-forensic-analyst.site' }}
+        run: |
+          if [ -n "$HF_SPACE_URL" ]; then
+            CLEAN_HF="${HF_SPACE_URL%/}"
+            echo "Pinging Hugging Face Space: ${CLEAN_HF}/api/v1/health"
+            curl -fsSL --max-time 60 "${CLEAN_HF}/api/v1/health" || true
+          else
+            echo "Repository variable HF_SPACE_URL not set yet; skipping direct HF Space ping."
+          fi
+
+          if [ -n "$LIVE_SITE_URL" ]; then
+            CLEAN_SITE="${LIVE_SITE_URL%/}"
+            echo "Pinging live domain API: ${CLEAN_SITE}/api/v1/health"
+            curl -fsSL --max-time 60 "${CLEAN_SITE}/api/v1/health" || true
+          fi
