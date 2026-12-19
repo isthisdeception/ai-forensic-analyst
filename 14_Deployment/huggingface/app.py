@@ -1,26 +1,33 @@
-"""Hugging Face Spaces Free Gradio + Django 5 REST API Hybrid Entrypoint.
+"""Hugging Face Spaces Free Gradio (ZeroGPU / CPU Basic) + Django 5 REST API Hybrid Entrypoint.
 
-Runs on Hugging Face Spaces Free CPU Basic (2 vCPU, 16 GB RAM, $0/month) using `sdk: gradio`:
-- Serves an interactive Gradio demo UI at `/` on port 7860.
-- Mounts the full, unmodified 10-endpoint Django 5 / DRF REST API (`13_Backend`) at `/api/v1/*`
-  via `a2wsgi.WSGIMiddleware` so `https://ai-forensic-analyst.site` (Cloudflare Pages) proxies
-  seamlessly to this backend at $0/month.
-- Automatically clones the public MIT repository (`isthisdeception/ai-forensic-analyst`) and
-  downloads + SHA-256 verifies the K=3 specialist weights (~507 MB) from Zenodo (10.5281/zenodo.24940579).
+Runs on Hugging Face Spaces ($0/month) using `sdk: gradio`:
+- Imports `spaces` cleanly for ZeroGPU compatibility and decorates the Gradio inference handler with `@spaces.GPU`.
+- Lets `demo.launch(prevent_thread_lock=True)` manage Hugging Face's ZeroGPU port/proxy binding natively.
+- Mounts the full, unmodified 10-endpoint Django 5 / DRF REST API (`13_Backend`) at highest priority (`/api/v1`)
+  directly on Gradio's FastAPI router via `a2wsgi.WSGIMiddleware` so `https://ai-forensic-analyst.site`
+  (Cloudflare Pages) proxies seamlessly to this backend at $0/month.
+- Automatically downloads & SHA-256 verifies the K=3 specialist weights (~507 MB) from Zenodo (10.5281/zenodo.24940579).
 """
 
 from __future__ import annotations
 
+# Import `spaces` before torch/gradio so Hugging Face ZeroGPU initializes cleanly
+try:
+    import spaces  # type: ignore[import-not-found]
+except Exception:
+    spaces = None
+
+import io
 import os
 import secrets
 import subprocess
 import sys
-import tempfile
 import threading
+import time
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
-# 1. Bootstrap repository source (if Space only hosts these lightweight launcher files)
+# 1. Bootstrap repository source (if Space only hosts lightweight launcher files)
 # ---------------------------------------------------------------------------
 SPACE_ROOT = Path(__file__).resolve().parent
 LOCAL_CANDIDATE = SPACE_ROOT
@@ -156,29 +163,48 @@ if os.getenv("FORENSIC_SKIP_MODEL_DOWNLOAD", "").strip().lower() not in ("1", "t
 
 
 # ---------------------------------------------------------------------------
-# 4. Initialize Django WSGI application & ASGI bridge for `/api/v1/*`
+# 4. Initialize Django WSGI application & normalized ASGI bridge for `/api/v1/*`
 # ---------------------------------------------------------------------------
 from a2wsgi import WSGIMiddleware  # noqa: E402
 from django.core.wsgi import get_wsgi_application  # noqa: E402
+from starlette.routing import Mount  # noqa: E402
 
 django_wsgi_app = get_wsgi_application()
 django_asgi_bridge = WSGIMiddleware(django_wsgi_app)
 
 
+async def django_v1_asgi(scope, receive, send):
+    """Normalize Starlette Mount scope so Django always receives canonical `/api/v1/...` paths."""
+    patched = dict(scope)
+    path = patched.get("path", "")
+    root = patched.get("root_path", "")
+    if root and not path.startswith(root):
+        path = root.rstrip("/") + "/" + path.lstrip("/")
+    if not path.startswith("/api/v1"):
+        path = "/api/v1/" + path.lstrip("/")
+    patched["root_path"] = ""
+    patched["path"] = path
+    await django_asgi_bridge(patched, receive, send)
+
+
 # ---------------------------------------------------------------------------
-# 5. Interactive Gradio UI at `/` + Mounted Django REST API at `/api/v1/*`
+# 5. Interactive Gradio UI (ZeroGPU-compatible) + Mounted Django `/api/v1` API
 # ---------------------------------------------------------------------------
 import gradio as gr  # noqa: E402
-import uvicorn  # noqa: E402
-from fastapi import FastAPI  # noqa: E402
 from PIL import Image  # noqa: E402
 
 
+def _gpu_decorator(fn):
+    if spaces is not None and hasattr(spaces, "GPU"):
+        return spaces.GPU(duration=60)(fn)
+    return fn
+
+
+@_gpu_decorator
 def _analyze_portrait(image: Image.Image | None, analysis_mode: str) -> str:
     if image is None:
         return "Please upload a single-face portrait image (PNG, JPEG, or WebP)."
 
-    import io
     from image_validation.faces import count_faces_opencv  # noqa: E402
     from pipeline import run_investigation  # noqa: E402
 
@@ -271,25 +297,19 @@ This Space runs the 18-module trust-bounded forensic core (`ResNet-50`, `Efficie
     run_btn.click(fn=_analyze_portrait, inputs=[inp_img, inp_mode], outputs=out_md)
 
 
-fastapi_app = FastAPI(title="AI Forensic Analyst Hybrid Server")
-gradio_asgi_app = gr.mount_gradio_app(fastapi_app, demo, path="/")
-
-
-async def root_app(scope, receive, send):
-    """Route `/api/v1/*` directly to Django 5 REST API without prefix stripping; all other routes to Gradio."""
-    if scope["type"] == "http" and scope.get("path", "").startswith("/api/v1"):
-        await django_asgi_bridge(scope, receive, send)
-        return
-    await gradio_asgi_app(scope, receive, send)
-
-
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
-    uvicorn.run(
-        root_app,
-        host="0.0.0.0",
-        port=port,
-        proxy_headers=True,
-        forwarded_allow_ips="*",
-        log_level="info",
-    )
+    launch_result = demo.launch(prevent_thread_lock=True)
+    gradio_app = getattr(demo, "app", None)
+    if gradio_app is None and isinstance(launch_result, tuple) and launch_result:
+        gradio_app = launch_result[0]
+    if gradio_app is not None:
+        gradio_app.router.routes.insert(0, Mount("/api/v1", app=django_v1_asgi))
+        print("[hf-boot] Mounted Django 5 REST API at /api/v1 on Gradio FastAPI app.", flush=True)
+    else:
+        print("[hf-boot] WARNING: Could not locate Gradio FastAPI app to mount /api/v1.", flush=True)
+
+    if hasattr(demo, "block_thread"):
+        demo.block_thread()
+    else:
+        while True:
+            time.sleep(3600)
